@@ -123,6 +123,12 @@ jaffanator01 only, see "Content") with DOOM2.WAD (the owner's, local only):
 | 525 | 79.9 MB | 11.2 ms (10.9) | 9.0 ms (8.7) |
 | 1050 | 80.9 MB | 12.3 ms (11.4) | 9.5 ms (9.1) |
 
+Into a round (waterbox/tests/fight.txt: fire held, moving and turning; the
+round's reels rolled and the Imp Encounter slot spawning monsters by frame
+2100), 2800 frames: 81.0 MB at 1400, 81.4 MB at 2100, 82.2 MB at 2800,
+saved in 11.4 to 11.9 ms (fastest 9.2 to 11.2), loaded in 9.9 ms (fastest
+8.1 to 9.1); 2.0 frames a second over the whole run.
+
 With freedoom2.wad instead of DOOM2.WAD it runs too: 81.2 MB at frame 1050,
 12.1 ms to save, 9.2 ms to load. Init takes 13.2 s.
 
