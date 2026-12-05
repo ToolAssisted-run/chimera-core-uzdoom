@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Sat, 5 Dec 2026 22:16:36 +0100
+Subject: [PATCH] chimera: the screen wipe stepped, one step a frame
+
+---
+ src/common/2d/wipe.cpp | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/src/common/2d/wipe.cpp b/src/common/2d/wipe.cpp
+index 56ce61c..e837ba7 100644
+--- a/src/common/2d/wipe.cpp
++++ b/src/common/2d/wipe.cpp
+@@ -531,6 +531,21 @@ void PerformWipe(FTexture* startimg, FTexture* endimg, int wipe_type, bool stops
+ 
+ 	wipestart = I_msTime();
+ 
++#ifdef CHIMERA_CORE
++	// Stepped, as DSDA's melt in BizHawk and the Chimera DSDA core: one step of
++	// the wipe a frame. screen->Update() ends the frame; the game's time is
++	// frozen meanwhile, so the wipe's frames are frames nobody's input reaches.
++	do
++	{
++		twod->Begin(screen->GetWidth(), screen->GetHeight());
++		done = wiper->Run(1);
++		if (overlaydrawer) overlaydrawer();
++		twod->End();
++		screen->Update();
++		twod->OnFrameDone();
++	} while (!done);
++	(void)nowtime; (void)diff; (void)diff_frac;
++#else
+ 	do
+ 	{
+ 		if (wiper->Interpolatable() && !cl_capfps)
+@@ -562,6 +577,7 @@ void PerformWipe(FTexture* startimg, FTexture* endimg, int wipe_type, bool stops
+ 			twod->OnFrameDone();
+ 		}
+ 	} while (!done);
++#endif
+ 	delete wiper;
+ 	I_FreezeTime(false);
+ 	GSnd->SetSfxPaused(false, 1);

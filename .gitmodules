@@ -1,0 +1,3 @@
+[submodule "extern/uzdoom"]
+	path = extern/uzdoom
+	url = https://github.com/UZDoom/uzdoom.git

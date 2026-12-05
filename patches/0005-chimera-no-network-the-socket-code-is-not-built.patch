@@ -1,0 +1,128 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Sat, 5 Dec 2026 22:17:14 +0100
+Subject: [PATCH] chimera: no network: the socket code is not built
+
+---
+ src/common/engine/i_net.cpp | 31 +++++++++++++++++++++++++++++++
+ 1 file changed, 31 insertions(+)
+
+diff --git a/src/common/engine/i_net.cpp b/src/common/engine/i_net.cpp
+index 3c6c1fe..c7d1493 100644
+--- a/src/common/engine/i_net.cpp
++++ b/src/common/engine/i_net.cpp
+@@ -202,15 +202,23 @@ void Net_SetGameInfo(TArrayView<uint8_t>& stream);
+ 
+ static SOCKET CreateUDPSocket()
+ {
++#ifdef CHIMERA_CORE
++	I_FatalError("This core plays alone: it has no network.");
++	return INVALID_SOCKET;
++#else
+ 	SOCKET s = socket(PF_INET, SOCK_DGRAM, IPPROTO_UDP);
+ 	if (s == INVALID_SOCKET)
+ 		I_FatalError("Couldn't create socket: %s", neterror());
+ 
+ 	return s;
++#endif
+ }
+ 
+ static void BindToLocalPort(SOCKET s, u_short port)
+ {
++#ifdef CHIMERA_CORE
++	I_FatalError("This core plays alone: it has no network.");
++#else
+ 	sockaddr_in address = {};
+ 	address.sin_family = AF_INET;
+ 	address.sin_addr.s_addr = INADDR_ANY;
+@@ -219,10 +227,14 @@ static void BindToLocalPort(SOCKET s, u_short port)
+ 	int v = bind(s, (sockaddr *)&address, sizeof(address));
+ 	if (v == SOCKET_ERROR)
+ 		I_FatalError("Couldn't bind to port: %s", neterror());
++#endif
+ }
+ 
+ static void BuildAddress(sockaddr_in& address, const char* addrName)
+ {
++#ifdef CHIMERA_CORE
++	I_FatalError("This core plays alone: it has no network.");
++#else
+ 	FString target = {};
+ 	u_short port = GamePort;
+ 	const char* portName = strchr(addrName, ':');
+@@ -265,6 +277,7 @@ static void BuildAddress(sockaddr_in& address, const char* addrName)
+ 
+ 		address.sin_addr.s_addr = *(int*)hostEntry->h_addr_list[0];
+ 	}
++#endif
+ }
+ 
+ int netInitCount = 0;
+@@ -313,6 +326,9 @@ bool IsNetworkStartedLean()
+ 
+ static void StartNetwork(bool autoPort)
+ {
++#ifdef CHIMERA_CORE
++	I_FatalError("This core plays alone: it has no network.");
++#else
+ 	if(!IsNetworkStartedLean()) StartNetworkLean();
+ 
+ 	netgame = true;
+@@ -326,10 +342,14 @@ static void StartNetwork(bool autoPort)
+ #else
+ 	fcntl(MySocket, F_SETFL, trueVal | O_NONBLOCK);
+ #endif
++#endif
+ }
+ 
+ void CloseNetwork()
+ {
++#ifdef CHIMERA_CORE
++	CloseNetworkLean();
++#else
+ 	if (MySocket != INVALID_SOCKET)
+ 	{
+ 		closesocket(MySocket);
+@@ -338,6 +358,7 @@ void CloseNetwork()
+ 	}
+ 
+ 	CloseNetworkLean();
++#endif
+ }
+ 
+ uint8_t GetPacketFlags(uint8_t flags)
+@@ -491,6 +512,9 @@ static int FindClient(const sockaddr_in& address)
+ 
+ static void SendPacket(const sockaddr_in& to)
+ {
++#ifdef CHIMERA_CORE
++	return;
++#else
+ 	// Huge packets should be sent out as sequences, not as one big packet, otherwise it's prone
+ 	// to high amounts of congestion and reordering needed.
+ 	if (NetBufferLength > MAX_MSGLEN)
+@@ -527,10 +551,16 @@ static void SendPacket(const sockaddr_in& to)
+ 	TransmitBuffer[3] = crc;
+ 
+ 	sendto(MySocket, (const char*)TransmitBuffer, size + 4, 0, (const sockaddr*)&to, sizeof(to));
++#endif
+ }
+ 
+ static void GetPacket(sockaddr_in* const from = nullptr)
+ {
++#ifdef CHIMERA_CORE
++	NetBufferLength = 0;
++	RemoteClient = -1;
++	return;
++#else
+ 	sockaddr_in fromAddress;
+ 	socklen_t fromSize = sizeof(fromAddress);
+ 
+@@ -631,6 +661,7 @@ static void GetPacket(sockaddr_in* const from = nullptr)
+ 	NetBufferLength = max<int>(msgSize, 0);
+ 	if (from != nullptr)
+ 		*from = fromAddress;
++#endif
+ }
+ 
+ void I_NetCmd(ENetCommand cmd)

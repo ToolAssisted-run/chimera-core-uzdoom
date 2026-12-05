@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Sat, 5 Dec 2026 22:22:24 +0100
+Subject: [PATCH] chimera: no launcher or startup window
+
+---
+ src/d_main.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/src/d_main.cpp b/src/d_main.cpp
+index 36dd657..6a4c306 100644
+--- a/src/d_main.cpp
++++ b/src/d_main.cpp
+@@ -4438,6 +4438,7 @@ int GameMain()
+ {
+ 	// On Windows, prefer the native win32 backend.
+ 	// On other platforms, use SDL until the other backends are more mature.
++#ifndef CHIMERA_CORE	// the core has no window system: no launcher, no startup or error windows
+ 	auto zwidget = DisplayBackend::TryCreateWin32();
+ 	if (!zwidget)
+ 		zwidget = DisplayBackend::TryCreateSDL2();
+@@ -4447,6 +4448,7 @@ int GameMain()
+ 		return -1;
+ 	}
+ 	DisplayBackend::Set(std::move(zwidget));
++#endif
+ 
+ 	int ret = 0;
+ 	GameTicRate = TICRATE;

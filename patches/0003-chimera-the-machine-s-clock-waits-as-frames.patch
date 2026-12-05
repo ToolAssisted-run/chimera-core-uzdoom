@@ -1,0 +1,98 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Sat, 5 Dec 2026 22:16:24 +0100
+Subject: [PATCH] chimera: the machine's clock, waits as frames
+
+---
+ src/common/rendering/v_framebuffer.cpp |  4 ++++
+ src/common/utility/i_time.cpp          | 26 ++++++++++++++++++++++++++
+ src/d_net.cpp                          |  4 ++++
+ 3 files changed, 34 insertions(+)
+
+diff --git a/src/common/rendering/v_framebuffer.cpp b/src/common/rendering/v_framebuffer.cpp
+index 3a54549..9e3242f 100644
+--- a/src/common/rendering/v_framebuffer.cpp
++++ b/src/common/rendering/v_framebuffer.cpp
+@@ -256,6 +256,10 @@ void DFrameBuffer::FPSLimit()
+ 
+ 	if (vid_maxfps <= 0 || cl_capfps)
+ 		return;
++#ifdef CHIMERA_CORE
++	// a busy wait on the host's clock: a core's frames are paced by its caller
++	return;
++#endif
+ 
+ 	uint64_t targetWakeTime = fpsLimitTime + 1'000'000 / vid_maxfps;
+ 
+diff --git a/src/common/utility/i_time.cpp b/src/common/utility/i_time.cpp
+index 718d787..12e2a76 100644
+--- a/src/common/utility/i_time.cpp
++++ b/src/common/utility/i_time.cpp
+@@ -43,11 +43,24 @@ int GameTicRate = 35;	// make sure it is not 0, even if the client doesn't set i
+ 
+ double TimeScale = 1.0;
+ 
++#ifdef CHIMERA_CORE
++// The machine's clock (the Chimera core's driver): only a frame moves it.
++extern "C" uint64_t chimera_clock_ns(void);
++// Ends the frame without a new picture: the core's caller gets control back
++// and the next frame continues here, the clock one tic later.
++extern "C" void chimera_idle(void);
++
++static uint64_t GetTimePoint()
++{
++	return chimera_clock_ns();
++}
++#else
+ static uint64_t GetTimePoint()
+ {
+ 	using namespace std::chrono;
+ 	return (uint64_t)(duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count());
+ }
++#endif
+ 
+ void I_InitTime()
+ {
+@@ -103,7 +116,14 @@ void I_WaitVBL(int count)
+ 	// Instead, it's used for delay purposes. Doom used a 70 Hz display mode,
+ 	// so that's what we use to determine how long to wait for.
+ 
++#ifdef CHIMERA_CORE
++	// a wait is frames: the machine's clock moves only between them
++	const uint64_t until = GetTimePoint() + static_cast<uint64_t>(count) * 1'000'000'000 / 70;
++	while (GetTimePoint() < until)
++		chimera_idle();
++#else
+ 	std::this_thread::sleep_for(std::chrono::milliseconds(1000 * count / 70));
++#endif
+ 	I_SetFrameTime();
+ }
+ 
+@@ -114,6 +134,12 @@ int I_WaitForTic(int prevtic, double const ticrate)
+ 	int time;
+ 	while ((time = I_GetTime(ticrate)) <= prevtic)
+ 	{
++#ifdef CHIMERA_CORE
++		// nothing to wait for but the next frame
++		chimera_idle();
++		I_SetFrameTime();
++		continue;
++#endif
+ 		// Windows-specific note:
+ 		// The minimum amount of time a thread can sleep is controlled by timeBeginPeriod.
+ 		// We set this to 1 ms in DoMain.
+diff --git a/src/d_net.cpp b/src/d_net.cpp
+index c975c57..0a78792 100644
+--- a/src/d_net.cpp
++++ b/src/d_net.cpp
+@@ -2115,6 +2115,10 @@ static void TicStabilityWait()
+ 
+ 	if (!r_ticstability)
+ 		return;
++#ifdef CHIMERA_CORE
++	// a busy wait on the host's clock; the core's clock does not move inside a frame
++	return;
++#endif
+ 
+ 	uint64_t start = duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
+ 	while (true)

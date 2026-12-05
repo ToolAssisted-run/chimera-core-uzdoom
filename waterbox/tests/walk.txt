@@ -1,0 +1,14 @@
+# The controls held, for the harnesses (harness.h): FROM TO MASK, the mask's
+# bits as uz_button_names (uzdoom-driver.cpp): 0x1 Forward, 0x4 Turn Left,
+# 0x8 Turn Right, 0x10 Fire, 0x20 Use, 0x40 Run, 0x100 Strafe Left.
+40 200 0x1
+120 150 0x8
+200 260 0x11
+260 420 0x41
+300 330 0x100
+420 450 0x4
+450 700 0x41
+520 540 0x20
+600 640 0x10
+700 760 0x8
+760 1050 0x51

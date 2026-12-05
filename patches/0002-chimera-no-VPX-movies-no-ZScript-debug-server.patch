@@ -1,0 +1,105 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Sat, 5 Dec 2026 22:14:37 +0100
+Subject: [PATCH] chimera: no VPX movies, no ZScript debug server
+
+---
+ src/common/cutscenes/movieplayer.cpp | 6 ++++++
+ src/common/textures/animtexture.cpp  | 4 ++++
+ src/d_main.cpp                       | 5 +++++
+ 3 files changed, 15 insertions(+)
+
+diff --git a/src/common/cutscenes/movieplayer.cpp b/src/common/cutscenes/movieplayer.cpp
+index bdf5edd..e6ac583 100644
+--- a/src/common/cutscenes/movieplayer.cpp
++++ b/src/common/cutscenes/movieplayer.cpp
+@@ -32,8 +32,10 @@
+ #include "gamestate.h"
+ #include "SmackerDecoder.h"
+ #include "playmve.h"
++#ifndef CHIMERA_NO_VPX
+ #include <vpx/vpx_decoder.h>
+ #include <vpx/vp8dx.h>
++#endif
+ #include "filesystem.h"
+ #include "vm.h"
+ #include "printf.h"
+@@ -299,6 +301,7 @@ public:
+ //
+ //---------------------------------------------------------------------------
+ 
++#ifndef CHIMERA_NO_VPX
+ class VpxPlayer : public MoviePlayer
+ {
+ 	bool failed = false;
+@@ -622,6 +625,7 @@ public:
+ 		return animtex.GetFrameID();
+ 	}
+ };
++#endif
+ 
+ //---------------------------------------------------------------------------
+ //
+@@ -893,6 +897,7 @@ MoviePlayer* OpenMovie(const char* filename, TArray<int>& ans, const int* framet
+ 		}
+ 		return anm;
+ 	}
++#ifndef CHIMERA_NO_VPX
+ 	else if (!memcmp(id, "DKIF\0\0 \0VP80", 12) || !memcmp(id, "DKIF\0\0 \0VP90", 12))
+ 	{
+ 		auto anm = new VpxPlayer(fr, ans, frameticks ? frameticks[1] : 0, flags, error);
+@@ -907,6 +912,7 @@ MoviePlayer* OpenMovie(const char* filename, TArray<int>& ans, const int* framet
+ 		anm->soundtrack = fileSystem.FindFileWithExtensions(name.GetChars(), knownSoundExts, countof(knownSoundExts));
+ 		return anm;
+ 	}
++#endif
+ 	// add more formats here.
+ 	else
+ 	{
+diff --git a/src/common/textures/animtexture.cpp b/src/common/textures/animtexture.cpp
+index ae9d8f5..14d23da 100644
+--- a/src/common/textures/animtexture.cpp
++++ b/src/common/textures/animtexture.cpp
+@@ -25,7 +25,9 @@
+ #include "bitmap.h"
+ #include "texturemanager.h"
+ 
++#ifndef CHIMERA_NO_VPX
+ #include "vpx/vpx_image.h"
++#endif
+ 
+ 
+ //==========================================================================
+@@ -76,6 +78,7 @@ void AnimTexture::SetFrame(const uint8_t* Palette, const void* data_)
+ 				dpix += 4;
+ 			}
+ 		}
++#ifndef CHIMERA_NO_VPX
+ 		else if(pixelformat == VPX)
+ 		{
+ 			const vpx_image_t *img = reinterpret_cast<const vpx_image_t *>(data_);
+@@ -154,6 +157,7 @@ void AnimTexture::SetFrame(const uint8_t* Palette, const void* data_)
+ 				}
+ 			}
+ 		}
++#endif
+ 		else if(pixelformat == RGB)
+ 		{
+ 			const uint8_t *img = reinterpret_cast<const uint8_t *>(data_);
+diff --git a/src/d_main.cpp b/src/d_main.cpp
+index ae85d7b..36dd657 100644
+--- a/src/d_main.cpp
++++ b/src/d_main.cpp
+@@ -47,7 +47,12 @@
+ #include "c_cvars.h"
+ #include "c_dispatch.h"
+ #include "cmdlib.h"
++#ifdef CHIMERA_CORE
++// the core has no ZScript debug server (it listens on a socket)
++namespace DebugServer { struct DebugServer { void Stop() {} void Listen(int) {} }; }
++#else
+ #include "common/scripting/dap/DebugServer.h"
++#endif
+ #include "widgets/errorwindow.h"
+ #include "d_buttons.h"
+ #include "d_dehacked.h"

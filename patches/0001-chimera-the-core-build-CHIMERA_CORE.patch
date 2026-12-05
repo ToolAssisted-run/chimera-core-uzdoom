@@ -1,0 +1,157 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Sat, 5 Dec 2026 22:14:09 +0100
+Subject: [PATCH] chimera: the core build (CHIMERA_CORE)
+
+---
+ CMakeLists.txt     | 29 +++++++++++++++++++++++++----
+ src/CMakeLists.txt | 26 +++++++++++++++++++++-----
+ 2 files changed, 46 insertions(+), 9 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b573797..0e916ae 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -54,6 +54,20 @@ set(ABSL_BUILD_TESTING OFF) # don't build/run abseil tests
+ set( BUILD_SHARED_LIBS OFF CACHE INTERNAL "" FORCE )
+ 
+ # make all targets use LTO - want to do this early in the cmake to ensure it applies to any targets
++# Chimera: the core build. UZDoom becomes a static library the core links,
++# its platform layer the core's (CHIMERA_PLATFORM_DIR/SOURCES), with no
++# window system, no sound device, no network, no JIT and no Vulkan.
++option( CHIMERA_CORE "Build UZDoom as a library for the Chimera core" OFF )
++if( CHIMERA_CORE )
++	set( FORCE_NO_LTO ON CACHE BOOL "" FORCE )
++	set( HAVE_VULKAN OFF CACHE BOOL "" FORCE )
++	set( HAVE_GLES2 OFF CACHE BOOL "" FORCE )
++	set( NO_OPENAL ON CACHE BOOL "" FORCE )
++	set( NO_OPENMP ON CACHE BOOL "" FORCE )
++	set( USE_PCH OFF CACHE BOOL "" FORCE )
++	set( ENABLE_IWYU OFF CACHE BOOL "" FORCE )
++endif()
++
+ option( FORCE_NO_LTO "Turn off LTO even if it would be possible to use it." NO )
+ 
+ if(NOT FORCE_NO_LTO)
+@@ -95,6 +109,7 @@ find_package(Python3 3.6 REQUIRED)
+ list( APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake )
+ include( FindPackageHandleStandardArgs )
+ include( CheckSourceCompiles )
++include( CMakePushCheckState )	# Chimera: cmake_push_check_state below, which the guest build reaches with nothing else including it
+ 
+ # Support cross compiling
+ option( FORCE_CROSSCOMPILE "Turn on cross compiling." NO )
+@@ -295,7 +310,9 @@ endmacro()
+ option( NO_OPENAL "Disable OpenAL sound support" OFF )
+ 
+ find_package( BZip2 )
+-find_package( VPX )
++if( NOT CHIMERA_CORE )
++	find_package( VPX )
++endif()
+ 
+ include( FindPkgConfig )
+ if( PkgConfig_FOUND )
+@@ -322,7 +339,9 @@ include( TargetArch )
+ target_architecture(TARGET_ARCHITECTURE)
+ 
+ if( ${TARGET_ARCHITECTURE} MATCHES "x86_64" )
+-	set( HAVE_VM_JIT ON )
++	if( NOT CHIMERA_CORE )	# the core interprets ZScript: no JIT
++		set( HAVE_VM_JIT ON )
++	endif()
+ 	if( NOT MSVC )
+ 		add_compile_options(-msse3)
+ 	endif()
+@@ -444,7 +463,7 @@ else()
+ 			# If we're compiling with a custom GCC on the Mac (which we know since g++-4.2 doesn't support C++11) statically link libgcc.
+ 			set( ALL_C_FLAGS "-static-libgcc" )
+ 		endif()
+-	elseif( NOT MINGW AND NOT HAIKU AND NOT "${CMAKE_SYSTEM_NAME}" STREQUAL "SunOS" )
++	elseif( NOT MINGW AND NOT HAIKU AND NOT "${CMAKE_SYSTEM_NAME}" STREQUAL "SunOS" AND NOT CHIMERA_CORE )
+ 		# Generic GCC/Clang requires position independent executable to be enabled explicitly
+ 		set( ALL_C_FLAGS "${ALL_C_FLAGS} -fPIE" )
+ 		set( CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -pie" )
+@@ -546,7 +565,9 @@ else()
+ 	set( BZIP2_LIBRARY bz2 )
+ endif()
+ 
+-if ( CPPDAP_FOUND AND NOT FORCE_INTERNAL_CPPDAP )
++if ( CHIMERA_CORE )
++	# no ZScript debug server: it listens on a socket
++elseif ( CPPDAP_FOUND AND NOT FORCE_INTERNAL_CPPDAP )
+ 	message( STATUS "Using system cppdap library, includes found at ${CPPDAP_INCLUDE_DIR}" )
+ else()
+ 	message( STATUS "Using internal cppdap library" )
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 5cd1852..38dba49 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -95,7 +95,9 @@ else()
+ 	endif()
+ 
+ 	# Non-Windows version also needs SDL except native OS X backend
+-	if( NOT APPLE OR NOT OSX_COCOA_BACKEND )
++	if( CHIMERA_CORE )
++		# the core's platform layer: no SDL
++	elseif( NOT APPLE OR NOT OSX_COCOA_BACKEND )
+ 		find_package( SDL2 CONFIG REQUIRED )
+ 		list( APPEND PROJECT_LIBRARIES SDL2::SDL2 )
+ 	endif()
+@@ -334,7 +336,9 @@ if( MSVC AND NOT VPX_FOUND )
+ 	set( VPX_FOUND TRUE )
+ endif()
+ 
+-if( VPX_FOUND )
++if( CHIMERA_CORE )
++	add_definitions( -DCHIMERA_NO_VPX )
++elseif( VPX_FOUND )
+ 	add_definitions( "-DUSE_LIBVPX=1" )
+ 	include_directories( SYSTEM "${VPX_INCLUDE_DIR}" )
+ 	set( PROJECT_LIBRARIES ${PROJECT_LIBRARIES} ${VPX_LIBRARIES} )
+@@ -350,7 +354,9 @@ if( ${HAVE_VM_JIT} )
+ 	set( PROJECT_LIBRARIES ${PROJECT_LIBRARIES} "${ASMJIT_LIBRARIES}")
+ endif()
+ 
+-if ( CPPDAP_FOUND )
++if ( CHIMERA_CORE )
++	add_definitions( -DCHIMERA_CORE )
++elseif ( CPPDAP_FOUND )
+ 	include_directories( SYSTEM "${CPPDAP_INCLUDE_DIR}" )
+ 	set( PROJECT_LIBRARIES ${PROJECT_LIBRARIES} "${CPPDAP_LIBRARIES}")
+ else()
+@@ -442,6 +448,10 @@ elseif( APPLE )
+ 
+ 	set_source_files_properties( posix/osx/zdoom.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources )
+ 	set_source_files_properties( common/platform/posix/osx/iwadpicker_cocoa.mm PROPERTIES COMPILE_FLAGS -fobjc-exceptions )
++elseif( CHIMERA_CORE )
++	set( SYSTEM_SOURCES_DIR common/platform/posix ${CHIMERA_PLATFORM_DIR} )
++	set( SYSTEM_SOURCES ${CHIMERA_PLATFORM_SOURCES} )
++	set( OTHER_SYSTEM_SOURCES ${PLAT_WIN32_SOURCES} ${PLAT_OSX_SOURCES} ${PLAT_COCOA_SOURCES} ${PLAT_POSIX_SOURCES} ${PLAT_SDL_SOURCES} ${PLAT_UNIX_SOURCES} )
+ else()
+ 	option (SYSTEMINSTALL "Set global progdir based on CMake Install Dir" OFF)
+ 
+@@ -1274,7 +1284,13 @@ set( GAME_SOURCES
+ set( GAME_NONPCH_SOURCES ${GAME_SOURCES} )
+ list( REMOVE_ITEM GAME_NONPCH_SOURCES ${PCH_SOURCES} )
+ 
+-add_executable( zdoom MACOSX_BUNDLE ${GAME_SOURCES} )
++if( CHIMERA_CORE )
++	# the ZScript debug server listens on a socket: not in the core
++	list( FILTER GAME_SOURCES EXCLUDE REGEX "common/scripting/dap/" )
++	add_library( zdoom STATIC ${GAME_SOURCES} )
++else()
++	add_executable( zdoom MACOSX_BUNDLE ${GAME_SOURCES} )
++endif()
+ 
+ target_include_directories( zdoom PRIVATE ${CMAKE_BINARY_DIR} )
+ 
+@@ -1430,7 +1446,7 @@ if( MSVC )
+ 
+ endif()
+ 
+-if (WIN32)
++if (WIN32 OR CHIMERA_CORE)
+ 	# nothing
+ elseif (APPLE)
+ 	IF ("${INSTALL_RPATH}" STREQUAL "")
