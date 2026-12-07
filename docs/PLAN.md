@@ -312,7 +312,7 @@ jaffanator01, the load average between 100 and 260; 320x200, paletted.
   FRONTEND_BREAK=1 (the package, the contract tests and the folder check
   have none: the contract tests are Chimera's own); 2800 frames of the
   title demo native=sandbox.
-- **Not proved**: Reelism 2 in the sandbox (below; proved on 2026-12-07); Windows and macOS; a
+- **Not proved**: Reelism 2 in the sandbox (below; proved on 2026-12-07); Windows (chimera-run.exe proved on 2026-12-07, below) and macOS; a
   movie made in the window; CI (the workflow is written, never run).
 
 ## Reelism 2 on llvmpipe: the cause (2026-12-07)
@@ -364,9 +364,21 @@ frame 70 is 70.5 MB.
   pass on the same core.wbx (the contract tests read the new setting and
   its texts).
 
+## Windows (2026-12-07)
+
+Windows 11 Home in a KVM VM on jaffanator01, Chimera's Windows build of
+chimera-run.exe (the engine without the window: Qt for Windows was not
+built), the package the frontend gate tested (its core.wbx is 20299ac6).
+The frontend gate's project, 350 frames of Freedoom MAP01 from walk.txt,
+run three ways: straight (17 s), with a saved state at every frame (27 s),
+and with a rewind loop over frames 300 to 1 (25 s). All three exited 0,
+and each one's Game State at frame 350 and its picture at frame 349 are
+byte for byte those of the same project run on Linux, which are the native
+reference's. Not proved on Windows: the window, sound, Reelism 2.
+
 ## Next
 
-1. Windows: the frontend gate's scenario on the Windows VM.
+1. Windows: the same in Chimera's window, once Qt for Windows is built.
 2. Mesa's guest build with -mno-tls-direct-seg-refs (an Intel Mac), and
    an aarch64 package.
 3. A mod's own network events as controls (DEM_NETEVENT), per mod.
