@@ -1,0 +1,79 @@
+{
+  "_comment": [
+    "The proposal of docs/PLAN.md (owner, 2026-12-06): the left stick moves and strafes, the right stick turns and looks, the triggers fire, A uses, B jumps, X reloads, Y takes the next weapon, the bumpers choose the item and the right stick's click uses it, the left stick's click runs, Back is the automap and Start the menu; on the keyboard UZDoom's own keys (WASD, the arrows to turn, Ctrl and the mouse to fire, E and Space to use, Shift to run, 1-0 for the weapons, [ and ] for the items, Tab, Escape)."
+  ],
+  "AllTrollers": {
+    "UZDoom Controller": {
+      "P1 Fire": "Ctrl, WMouse L, X1 RightTrigger",
+      "P1 Alt Fire": "WMouse R, X1 LeftTrigger",
+      "P1 Use": "E, Space, X1 A",
+      "P1 Jump": "Q, X1 B",
+      "P1 Crouch": "C",
+      "P1 Run": "Shift, X1 LeftThumb",
+      "P1 Reload": "R, X1 X",
+      "P1 Zoom": "Z",
+      "P1 Turn 180": "X",
+      "P1 Forward": "W, Up",
+      "P1 Backward": "S, Down",
+      "P1 Strafe Left": "A",
+      "P1 Strafe Right": "D",
+      "P1 Turn Left": "Left",
+      "P1 Turn Right": "Right",
+      "P1 Look Up": "PageUp",
+      "P1 Look Down": "PageDown",
+      "P1 Next Weapon": "Slash, X1 Y",
+      "P1 Previous Weapon": "Backslash",
+      "P1 Next Item": "RightBracket, X1 RightShoulder",
+      "P1 Previous Item": "LeftBracket, X1 LeftShoulder",
+      "P1 Use Item": "Backspace, X1 RightThumb",
+      "P1 Drop Item": "Delete",
+      "P1 Slot 1": "Number1",
+      "P1 Slot 2": "Number2",
+      "P1 Slot 3": "Number3",
+      "P1 Slot 4": "Number4",
+      "P1 Slot 5": "Number5",
+      "P1 Slot 6": "Number6",
+      "P1 Slot 7": "Number7",
+      "P1 Slot 8": "Number8",
+      "P1 Slot 9": "Number9",
+      "P1 Slot 0": "Number0",
+      "Menu": "Escape, X1 Start",
+      "Enter": "Enter",
+      "Up": "Up, X1 DpadUp",
+      "Down": "Down, X1 DpadDown",
+      "Left": "Left, X1 DpadLeft",
+      "Right": "Right, X1 DpadRight",
+      "Yes": "Y",
+      "No": "N",
+      "Automap": "Tab, X1 Back",
+      "Pause": "Pause"
+    }
+  },
+  "AllTrollersAutoFire": {
+    "UZDoom Controller": {}
+  },
+  "AllTrollersAnalog": {
+    "UZDoom Controller": {
+      "P1 Forward Speed": {
+        "Value": "X1 LeftThumbY Axis",
+        "Mult": 0.4,
+        "Deadzone": 0.1
+      },
+      "P1 Side Speed": {
+        "Value": "X1 LeftThumbX Axis",
+        "Mult": 0.4,
+        "Deadzone": 0.1
+      },
+      "P1 Turn Speed": {
+        "Value": "X1 RightThumbX Axis",
+        "Mult": -0.04,
+        "Deadzone": 0.1
+      },
+      "P1 Look Speed": {
+        "Value": "X1 RightThumbY Axis",
+        "Mult": 0.02,
+        "Deadzone": 0.1
+      }
+    }
+  }
+}

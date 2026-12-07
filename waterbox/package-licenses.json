@@ -1,0 +1,120 @@
+{
+  "package": "uzdoom",
+  "effectiveTerms": "GPL-3.0-or-later (UZDoom and this core's own code); the libraries inside under their own free terms (ZMusic and its synthesizers: GPL-3.0, LGPL and BSD-style; abseil: Apache-2.0; bzip2, miniz, lzma, webp, FreeType, HarfBuzz: their own permissive licences; Mesa: MIT; LLVM: Apache-2.0 with the LLVM exception)",
+  "commercialUse": "allowed under the GPL's terms",
+  "note": "The built core combines this repository's code (GPL-3.0-or-later): the driver, the platform layer in waterbox/platform, the patches and the build scripts; UZDoom (GPL-3.0-or-later), compiled from the submodule extern/uzdoom with this repository's patches/ applied, with the libraries it carries in its libraries/ and src/common/thirdparty folders (their licence texts are in extern/uzdoom/docs/licenses and libraries/ZMusic/licenses); the engine's own data, uzdoom.pk3 and game_support.pk3, built from its wadsrc folders with BUILD_NONFREE off, so the assets based on commercial games (brightmaps, widescreen graphics, game_support's nonfree part) are not in it; Mesa (MIT), whose llvmpipe driver behind OSMesa draws UZDoom's 2D layer (with waterbox/mesa-patches applied); and LLVM (Apache-2.0 with the LLVM exception), which llvmpipe compiles the shaders with. The package carries no game: the project brings its IWAD and its mods.",
+  "components": [
+    {
+      "name": "chimera-core-uzdoom (the driver, the platform layer, the patches, the build)",
+      "license": "GPL-3.0-or-later",
+      "url": "https://github.com/ToolAssisted-run/chimera-core-uzdoom",
+      "commit": "{selfCommit}",
+      "file": "LICENSE",
+      "sourceUrl": "https://github.com/ToolAssisted-run/chimera-core-uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "UZDoom (with its engine data uzdoom.pk3 and game_support.pk3)",
+      "license": "GPL-3.0-or-later",
+      "url": "https://github.com/UZDoom/uzdoom",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/LICENSE",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "The notes on UZDoom's parts and libraries (docs/licenses/README.TXT)",
+      "license": "GPL-3.0-or-later AND BSD-3-Clause AND LGPL-2.1-or-later",
+      "url": "https://github.com/UZDoom/uzdoom/tree/master/docs/licenses",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/docs/licenses/README.TXT",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "ZDoom's BSD-style licence (most of UZDoom's original code)",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/UZDoom/uzdoom",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/docs/licenses/bsd.txt",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "game_music_emu (inside ZMusic)",
+      "license": "LGPL-2.1-or-later",
+      "url": "https://github.com/libgme/game-music-emu",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/docs/licenses/lgpl.txt",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "DUMB (inside ZMusic)",
+      "license": "DUMB",
+      "url": "https://github.com/kode54/dumb",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/docs/licenses/dumb.txt",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "bzip2 (inside UZDoom)",
+      "license": "bzip2-1.0.6",
+      "url": "https://sourceware.org/bzip2/",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/docs/licenses/bzip2.txt",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "miniz (inside UZDoom)",
+      "license": "MIT",
+      "url": "https://github.com/richgel999/miniz",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/docs/licenses/miniz.txt",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "abseil (inside UZDoom)",
+      "license": "Apache-2.0",
+      "url": "https://github.com/abseil/abseil-cpp",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/libraries/abseil/LICENSE",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "libwebp (inside UZDoom)",
+      "license": "BSD-3-Clause",
+      "url": "https://chromium.googlesource.com/webm/libwebp",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/libraries/webp/COPYING",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "FreeType (inside UZDoom)",
+      "license": "FTL",
+      "url": "https://freetype.org",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/src/common/thirdparty/freetype-2.13.3/docs/FTL.TXT",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "HarfBuzz (inside UZDoom)",
+      "license": "MIT",
+      "url": "https://harfbuzz.github.io",
+      "commit": "{submodule:extern/uzdoom}",
+      "file": "extern/uzdoom/src/common/thirdparty/harfbuzz-7.3.0/COPYING",
+      "sourceUrl": "https://github.com/UZDoom/uzdoom/archive/{commit}.tar.gz"
+    },
+    {
+      "name": "Mesa (llvmpipe + OSMesa, the core's OpenGL)",
+      "license": "MIT",
+      "url": "https://gitlab.freedesktop.org/mesa/mesa",
+      "version": "24.0.9",
+      "file": "build/mesa/docs/license.rst",
+      "sourceUrl": "https://archive.mesa3d.org/mesa-24.0.9.tar.xz"
+    },
+    {
+      "name": "LLVM (the compiler llvmpipe makes the shaders' code with)",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "url": "https://github.com/llvm/llvm-project",
+      "version": "18.1.8",
+      "file": "waterbox/licenses/LLVM-LICENSE.TXT",
+      "sourceUrl": "https://github.com/llvm/llvm-project/releases/download/llvmorg-18.1.8/llvm-project-18.1.8.src.tar.xz"
+    }
+  ]
+}

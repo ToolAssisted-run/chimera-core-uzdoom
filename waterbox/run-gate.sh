@@ -1,0 +1,141 @@
+#!/bin/bash
+# The core gate: the native reference (build/native/run-native) against the
+# core in miniBox's sandbox (build/guest/run-wbx, core.wbx), leg by leg, each
+# saying what it compared. Freedoom 0.13.0 is the game (tests/fetch-freedoom.sh,
+# free for CI); Reelism 2 is tried when REELISM2_PK3 and DOOM2_WAD name the
+# files (they may not be given to CI), and SKIPs otherwise.
+#
+# Usage: ./run-gate.sh   (build-core.sh native and guest first)
+#
+# GATE_BREAK=all (or a leg's name) breaks each leg on purpose, to see it fail
+# (Chimera's docs/gates.md): the run a leg compares against gets the input one
+# frame late, the sound check a silent recording, the controls check the idle
+# run twice, the refusals a project that has what they refuse.
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/.." && pwd)"
+rn="$root/build/native/run-native"
+rw="$root/build/guest/run-wbx"
+wbx="$root/build/guest/core.wbx"
+work="$root/build/gate"
+rm -rf "$work"
+mkdir -p "$work"
+ok=0; failed=0; skipped=0
+report() {
+	printf "%-22s %-5s %s\n" "$1" "$2" "$3"
+	case "$2" in PASS) ok=$((ok+1)) ;; SKIP) skipped=$((skipped+1)) ;; *) failed=$((failed+1)) ;; esac
+}
+[ -x "$rn" ] && [ -x "$rw" ] && [ -f "$wbx" ] || { echo "build both flavours first (build-core.sh native, guest)" >&2; exit 1; }
+fd2="$(sh "$here/tests/fetch-freedoom.sh")" || { echo "no Freedoom" >&2; exit 1; }
+walk="$here/tests/walk.txt"
+late="$work/walk-late.txt"
+awk '/^#/ { print; next } NF >= 3 { $1 += 1; $2 += 1; print }' "$walk" > "$late"
+broken() { [ "${GATE_BREAK:-}" = all ] || [ "${GATE_BREAK:-}" = "$1" ]; }
+input_for() { if broken "$1"; then echo "$late"; else echo "$walk"; fi; }
+
+# mkwork <name> <iwad> <settings json> [file...]: a work dir as Chimera mounts a project
+mkwork() {
+	local d="$work/$1" iwad="$2" settings="$3"
+	shift 3
+	mkdir -p "$d"
+	cp "$root/build/native/data/uzdoom.pk3" "$root/build/native/data/game_support.pk3" "$d/"
+	ln -sf "$iwad" "$d/$(basename "$iwad")"
+	local files=""
+	for f in "$@"; do ln -sf "$f" "$d/$(basename "$f")"; files="$files${files:+,}\"$(basename "$f")\""; done
+	printf '{"iwad": ["%s"], "files": [%s]}' "$(basename "$iwad")" "$files" > "$d/slots"
+	printf '%s' "$settings" > "$d/settings"
+}
+digests() { grep -E '^frame ' "$1"; }
+
+mkwork fd2 "$fd2" '{"startMap": "MAP01", "skill": "4"}'
+
+# ---- native and sandbox: the same machine ----
+"$rn" "$work/fd2" --frames 700 --input "$walk" --audio "$work/native.snd" --dump-state "$work/native.gs" > "$work/native.log" 2>&1
+"$rw" "$wbx" "$work/fd2" --frames 700 --input "$(input_for native=sandbox)" --audio "$work/wbx.snd" --dump-state "$work/wbx.gs" > "$work/wbx.log" 2>&1
+n="$(digests "$work/native.log" | wc -l)"
+if [ "$n" -eq 20 ] && [ "$(digests "$work/native.log")" = "$(digests "$work/wbx.log")" ] && cmp -s "$work/native.gs" "$work/wbx.gs"; then
+	report "native=sandbox" PASS "Freedoom MAP01 played 700 frames: the picture, the sound, the Game State and the tic agree at every 35th frame ($(grep 'frames/s' "$work/wbx.log"))"
+else
+	report "native=sandbox" FAIL "$(diff <(digests "$work/native.log") <(digests "$work/wbx.log") | head -3 | tr '\n' ' ') (build/gate/*.log)"
+fi
+
+# ---- the sound is there ----
+snd="$work/wbx.snd"
+if broken sound; then head -c 4410000 /dev/zero > "$work/silent.snd"; snd="$work/silent.snd"; fi
+loud="$(python3 -c "
+import sys, array
+a = array.array('h', open(sys.argv[1], 'rb').read())
+print(sum(1 for x in a if abs(x) > 64) * 100 // max(1, len(a)))" "$snd")"
+if [ "$loud" -ge 5 ]; then
+	report "sound" PASS "the sandbox's 700 frames of sound: $loud% of the samples are not silence (music and effects), and native=sandbox compared them"
+else
+	report "sound" FAIL "only $loud% of the samples are not silence"
+fi
+
+# ---- the controls reach the game ----
+"$rw" "$wbx" "$work/fd2" --frames 700 --digest-every 700 --dump-state "$work/idle.gs" > "$work/idle.log" 2>&1
+moved="$(python3 -c "
+import struct, sys
+def pos(p):
+    d = open(p, 'rb').read()
+    return struct.unpack_from('<3d', d, 16)
+a, b = pos(sys.argv[1]), pos(sys.argv[2])
+print('%.1f %.1f -> %.1f %.1f' % (a[0], a[1], b[0], b[1]) if (abs(a[0]-b[0]) + abs(a[1]-b[1])) > 64 else '')" "$work/idle.gs" "$(broken controls && echo "$work/idle.gs" || echo "$work/wbx.gs")")"
+if [ -n "$moved" ]; then
+	report "controls" PASS "the tic command moved the player: at frame 700 idle and played ($moved)"
+else
+	report "controls" FAIL "the player is where the idle run left it"
+fi
+
+# ---- savestates ----
+"$rw" "$wbx" "$work/fd2" --frames 140 --input "$walk" > "$work/straight.log" 2>&1
+"$rw" "$wbx" "$work/fd2" --frames 140 --input "$(input_for rerecord)" --rerecord > "$work/rerecord.log" 2>&1
+if [ "$(digests "$work/straight.log" | wc -l)" -eq 4 ] && [ "$(digests "$work/straight.log")" = "$(digests "$work/rerecord.log")" ]; then
+	report "rerecord" PASS "saving and loading the whole machine before each of 140 frames changes nothing"
+else
+	report "rerecord" FAIL "$(diff <(digests "$work/straight.log") <(digests "$work/rerecord.log") | head -2 | tr '\n' ' ')"
+fi
+"$rw" "$wbx" "$work/fd2" --frames 140 --input "$(input_for session)" --session-at 70 > "$work/session.log" 2>&1
+if [ "$(digests "$work/straight.log")" = "$(digests "$work/session.log")" ] && grep -q "loaded in a new host" "$work/session.log"; then
+	report "session" PASS "$(grep -o 'state of [0-9]* bytes' "$work/session.log") saved at frame 70 finishes the run in a new host as the straight run"
+else
+	report "session" FAIL "$(diff <(digests "$work/straight.log") <(digests "$work/session.log") | head -2 | tr '\n' ' ')"
+fi
+
+# ---- the clock is the machine's ----
+"$rw" "$wbx" "$work/fd2" --frames 140 --input "$(input_for clock)" --stall-ms 40 > "$work/stall.log" 2>&1
+if [ "$(digests "$work/straight.log")" = "$(digests "$work/stall.log")" ]; then
+	report "clock" PASS "40 ms of the host's time before every frame: the machine runs the same 140 frames"
+else
+	report "clock" FAIL "$(diff <(digests "$work/straight.log") <(digests "$work/stall.log") | head -2 | tr '\n' ' ')"
+fi
+
+# ---- refusals ----
+mkwork noiwad "$fd2" '{}'
+broken refusals || printf '{"iwad": [], "files": []}' > "$work/noiwad/slots"
+"$rw" "$wbx" "$work/noiwad" --frames 1 > "$work/noiwad.log" 2>&1
+mkwork skill "$fd2" "$(broken refusals && echo '{"skill": "3"}' || echo '{"skill": "9"}')"
+"$rw" "$wbx" "$work/skill" --frames 1 > "$work/skill.log" 2>&1
+if grep -q "^loadError=error.no_iwad$" "$work/noiwad.log" && grep -q "^loadError=error.setting_range.skill.9.1.5$" "$work/skill.log"; then
+	report "refusals" PASS "no IWAD, and a skill of 9: Init refuses each with its text's key"
+else
+	report "refusals" FAIL "$(grep -h loadError "$work/noiwad.log" "$work/skill.log" | tr '\n' ' ')"
+fi
+
+# ---- a heavy ZScript mod (local only) ----
+if [ -n "${REELISM2_PK3:-}" ] && [ -f "${REELISM2_PK3:-}" ] && [ -f "${DOOM2_WAD:-}" ]; then
+	mkwork reel "$DOOM2_WAD" '{"skill": "3"}' "$REELISM2_PK3"
+	"$rn" "$work/reel" --frames 350 --input "$here/tests/fight.txt" > "$work/reel.native.log" 2>&1
+	"$rw" "$wbx" "$work/reel" --frames 350 --input "$here/tests/fight.txt" --measure-every 350 > "$work/reel.wbx.log" 2>&1
+	if [ "$(digests "$work/reel.native.log" | wc -l)" -eq 10 ] && [ "$(digests "$work/reel.native.log")" = "$(digests "$work/reel.wbx.log")" ]; then
+		report "reelism2" PASS "Reelism 2 on DOOM2.WAD, 350 frames: native=sandbox; $(grep -o 'bytes [0-9]* save [0-9.]* ms' "$work/reel.wbx.log")"
+	else
+		report "reelism2" FAIL "$(diff <(digests "$work/reel.native.log") <(digests "$work/reel.wbx.log") | head -2 | tr '\n' ' ')"
+	fi
+else
+	report "reelism2" SKIP "REELISM2_PK3 and DOOM2_WAD not given (the files may not go to CI)"
+fi
+
+echo
+echo "$ok ok, $failed failed, $skipped skipped"
+[ "$failed" -eq 0 ]

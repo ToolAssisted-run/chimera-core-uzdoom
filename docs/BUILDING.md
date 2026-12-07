@@ -1,7 +1,6 @@
 # Building chimera-core-uzdoom
 
-First milestone: the native reference and the sandboxed core, run by the
-harnesses. There is no package yet.
+The native reference, the sandboxed core, the package and the gates.
 
 ## Requirements
 
@@ -27,37 +26,40 @@ edited: `waterbox/build-core.sh` copies it to `build/uzdoom-src` and applies
 
 ## Steps
 
-    waterbox/setup-mesa.sh -n                 # Mesa for the native reference
-    waterbox/setup-mesa.sh -m "$mb"           # Mesa for the guest
+    waterbox/build-llvm.sh native -j 16       # LLVM 18.1.8 for llvmpipe
+    waterbox/build-llvm.sh guest -m "$mb" -j 16
+    waterbox/setup-mesa.sh -n -j 16           # Mesa for the native reference
+    waterbox/setup-mesa.sh -m "$mb" -j 16     # Mesa for the guest
     waterbox/build-core.sh native -m "$mb" -j 16
     waterbox/build-core.sh guest -m "$mb" -j 16
+    waterbox/build-package.sh -r <chimera checkout>   # into <chimera>/build/Cores
 
 The native build comes first: the guest build runs its lemon and re2c. The
 native build also writes the engine's data, `build/native/data/uzdoom.pk3`
-and `game_support.pk3` (built with BUILD_NONFREE off).
+and `game_support.pk3` (built with BUILD_NONFREE off). The declarations are
+written by `waterbox/gen-declaration.py` (from the driver's tables and
+`waterbox/texts.py`); `build-package.sh` refuses them when they are out of
+date.
 
 Outputs: `build/native/run-native`, `build/guest/core.wbx` (checked by
-miniBox's check-wbx.sh) and `build/guest/run-wbx`.
+miniBox's check-wbx.sh), `build/guest/run-wbx` and `uzdoom.chimeraCore`.
+
+## The gates
+
+    waterbox/run-gate.sh                                   # native against sandbox
+    waterbox/tests/run-frontend.sh --chimera-root <chimera>  # the package in Chimera
+
+Both fetch Freedoom 0.13.0 (`waterbox/tests/fetch-freedoom.sh`). The gate's
+Reelism 2 leg runs when `REELISM2_PK3` and `DOOM2_WAD` name the files, and
+SKIPs otherwise. `GATE_BREAK=all` and `FRONTEND_BREAK=1` break every leg on
+purpose, to see each fail.
 
 ## Running
 
-A work dir holds what the machine is given, each file under its own name:
-`uzdoom.pk3`, `game_support.pk3`, the IWAD, any mods, and
-`uzdoom-args.txt`, UZDoom's command line, one argument a line, for example:
-
-    -iwad
-    freedoom2.wad
-    -width
-    320
-    -height
-    200
-    -nosound
-    +vid_rendermode
-    0
-    +cl_capfps
-    1
-    +map
-    MAP01
+A work dir holds what Chimera would mount: `uzdoom.pk3`,
+`game_support.pk3`, the IWAD, any mods, and the project's `slots` and
+`settings` files, for example `{"iwad": ["freedoom2.wad"], "files": []}` and
+`{"startMap": "MAP01", "skill": "4"}`.
 
 Then:
 

@@ -12,6 +12,8 @@
  *   --save-state-at N FILE
  *                     write the state taken at frame N to FILE
  *                     (tools/state-pages.py says where its pages are)
+ *   --stall-ms N      sleep N ms of the host's time before every frame (the
+ *                     machine must not notice)
  *   --measure-every K every K frames: the state's size and the time to save
  *                     and to load it (each R times, default 5; the machine
  *                     goes on from the state it loaded)
@@ -24,6 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 
 #include "harness.h"
 
@@ -49,11 +52,18 @@ static intptr_t mem_read(uintptr_t ud, uint8_t *d, uintptr_t n)
 typedef int (MB_GUEST_ABI *intfn)(void);
 typedef void (MB_GUEST_ABI *framefn)(uint64_t);
 typedef uintptr_t (MB_GUEST_ABI *ptrfn)(void);
+typedef void (MB_GUEST_ABI *setfn)(int32_t, int32_t);
+typedef uintptr_t (MB_GUEST_ABI *ptrfn_i)(int);
+typedef int64_t (MB_GUEST_ABI *i64fn_i)(int);
 
 static mb_host *g_host;
 static const char *g_wbx, *g_workdir;
 static intfn g_Init, g_GetVideoWidth, g_GetVideoHeight, g_InputWasRead, g_GetGameTic;
-static ptrfn g_GetLoadError, g_GetVideoBgra;
+static ptrfn g_GetLoadError, g_GetVideoBgra, g_GetAudio;
+static intfn g_GetAudioSampleCount;
+static setfn g_SetAxis;
+static ptrfn_i g_GetMemoryDomainPtr;
+static i64fn_i g_GetMemoryDomainSize;
 static framefn g_FrameAdvance;
 static membuf g_state;
 
@@ -116,6 +126,11 @@ static void build_host(void)
 	g_GetVideoHeight = (intfn)proc("GetVideoHeight");
 	g_InputWasRead = (intfn)proc("InputWasRead");
 	g_GetGameTic = (intfn)proc("GetGameTic");
+	g_GetAudio = (ptrfn)proc("GetAudio");
+	g_GetAudioSampleCount = (intfn)proc("GetAudioSampleCount");
+	g_SetAxis = (setfn)proc("SetAxis");
+	g_GetMemoryDomainPtr = (ptrfn_i)proc("GetMemoryDomainPtr");
+	g_GetMemoryDomainSize = (i64fn_i)proc("GetMemoryDomainSize");
 }
 
 static double save_state(void)
@@ -145,7 +160,7 @@ int main(int argc, char **argv)
 	if (argc < 3) { fprintf(stderr, "usage: run-wbx <core.wbx> <workdir> [options]\n"); return 2; }
 	g_wbx = argv[1];
 	g_workdir = argv[2];
-	int rerecord = 0, repeat = 5;
+	int rerecord = 0, repeat = 5, stall_ms = 0;
 	long session_at = -1, measure_every = 0, save_at = -1;
 	const char *save_path = NULL;
 	for (int i = 3; i < argc; i++)
@@ -154,6 +169,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--session-at") && i + 1 < argc) session_at = strtol(argv[++i], 0, 0);
 		else if (!strcmp(argv[i], "--measure-every") && i + 1 < argc) measure_every = strtol(argv[++i], 0, 0);
 		else if (!strcmp(argv[i], "--measure-repeat") && i + 1 < argc) repeat = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--stall-ms") && i + 1 < argc) stall_ms = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--save-state-at") && i + 2 < argc) { save_at = strtol(argv[++i], 0, 0); save_path = argv[++i]; }
 		else if (!strcmp(argv[i], "--layout") && i + 1 < argc)
 			sscanf(argv[++i], "%u,%u,%u,%u,%u", &g_layout[0], &g_layout[1], &g_layout[2], &g_layout[3], &g_layout[4]);
@@ -174,10 +190,12 @@ int main(int argc, char **argv)
 	wbx_activate_host(g_host, &r);
 
 	int lag = 0;
+	uint64_t snd = 1469598103934665603ULL;
 	double run_time = 0;
 	for (long f = 1; f <= o.frames; f++)
 	{
 		if (rerecord) { save_state(); load_state(); }
+		if (stall_ms) { struct timespec ts = { stall_ms / 1000, (stall_ms % 1000) * 1000000L }; nanosleep(&ts, NULL); }
 		if (f == session_at)
 		{
 			save_state();
@@ -211,19 +229,29 @@ int main(int argc, char **argv)
 			FILE *sf = fopen(save_path, "wb");
 			if (sf) { fwrite(g_state.b, 1, g_state.len, sf); fclose(sf); }
 		}
+		int axes[UZH_AXES];
+		uzh_axes(&o, f, axes);
+		for (int a = 0; a < UZH_AXES; a++) g_SetAxis(a, axes[a]);
 		double tf = uzh_now();
 		g_FrameAdvance(uzh_mask(&o, f));
 		run_time += uzh_now() - tf;
 		if (!g_InputWasRead()) lag++;
 		int w = g_GetVideoWidth(), h = g_GetVideoHeight();
 		const uint32_t *v = (const uint32_t *)g_GetVideoBgra();
+		const int n = g_GetAudioSampleCount();
+		const int16_t *au = (const int16_t *)g_GetAudio();
+		snd = uzh_fnv(snd, au, (size_t)n * 4);
+		if (o.audio_path) { static FILE *af; if (!af) af = uzh_create(o.audio_path); if (af) fwrite(au, 4, n, af); }
 		if (o.digest_every && f % o.digest_every == 0)
-			printf("frame %ld tic %d lag %d pic %016llx\n", f, g_GetGameTic(), lag,
-			       (unsigned long long)uzh_picture_digest(v, w, h));
+			printf("frame %ld tic %d lag %d pic %016llx snd %016llx gs %016llx\n", f, g_GetGameTic(), lag,
+			       (unsigned long long)uzh_picture_digest(v, w, h), (unsigned long long)snd,
+			       (unsigned long long)uzh_fnv(1469598103934665603ULL, (const void *)g_GetMemoryDomainPtr(0),
+			                                   (size_t)g_GetMemoryDomainSize(0)));
 		for (int s = 0; s < o.nshots; s++)
 			if (o.shot_at[s] == f) uzh_write_tga(o.shot_path[s], v, w, h);
 	}
 	printf("frames %ld in %.3f s: %.1f frames/s\n", o.frames, run_time, o.frames / run_time);
+	if (o.state_path) uzh_write_file(o.state_path, (const void *)g_GetMemoryDomainPtr(0), (size_t)g_GetMemoryDomainSize(0));
 	wbx_deactivate_host(g_host, &r);
 	wbx_destroy_host(g_host, &r);
 	return 0;

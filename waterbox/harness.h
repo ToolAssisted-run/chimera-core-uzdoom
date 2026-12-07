@@ -4,10 +4,15 @@
  *
  * Options:
  *   --frames N          frames to run after Init (default 600)
- *   --input FILE        lines "FROM TO MASK": the controls (uz_button_names
- *                       bits, hex) held from frame FROM to TO inclusive
+ *   --input FILE        lines "FROM TO MASK [FORWARD SIDE TURN LOOK FLY WEAPON]":
+ *                       the buttons (uz_button_names bits, hex) held from
+ *                       frame FROM to TO inclusive, and the axes
+ *                       (uz_axis_names) if given - the last line that gives
+ *                       them for a frame wins; an axis no line gives is 0
  *   --shot F PATH       write frame F's picture as a TGA
  *   --digest-every K    print the digest every K frames (default 35)
+ *   --audio FILE        write the sound, raw 16-bit stereo at 44100 Hz
+ *   --dump-state FILE   write the Game State domain after the last frame
  */
 #ifndef UZ_HARNESS_H
 #define UZ_HARNESS_H
@@ -17,8 +22,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <fcntl.h>
+#include <unistd.h>
 
-struct uzh_range { long from, to; uint64_t mask; };
+/* A file of the harness's own on the host's disk. Not fopen: the native
+ * reference's fopen for writing is the machine's (platform/chimera_seams.c). */
+static inline FILE *uzh_create(const char *path)
+{
+	int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	return fd < 0 ? NULL : fdopen(fd, "wb");
+}
+
+#define UZH_AXES 6
+struct uzh_range { long from, to; uint64_t mask; int has_axes; int axes[UZH_AXES]; };
 struct uzh_opts
 {
 	long frames;
@@ -28,6 +44,8 @@ struct uzh_opts
 	long shot_at[64];
 	const char *shot_path[64];
 	int nshots;
+	const char *audio_path;	/* --audio FILE: the sound, raw 16-bit stereo 44100 Hz */
+	const char *state_path;	/* --dump-state FILE: the Game State domain after the last frame */
 };
 
 static inline double uzh_now(void)
@@ -52,6 +70,8 @@ static inline int uzh_parse(int argc, char **argv, int first, struct uzh_opts *o
 	for (int i = first; i < argc; i++)
 	{
 		if (!strcmp(argv[i], "--frames") && i + 1 < argc) o->frames = strtol(argv[++i], 0, 0);
+		else if (!strcmp(argv[i], "--audio") && i + 1 < argc) o->audio_path = argv[++i];
+		else if (!strcmp(argv[i], "--dump-state") && i + 1 < argc) o->state_path = argv[++i];
 		else if (!strcmp(argv[i], "--digest-every") && i + 1 < argc) o->digest_every = strtol(argv[++i], 0, 0);
 		else if (!strcmp(argv[i], "--shot") && i + 2 < argc && o->nshots < 64)
 		{
@@ -68,7 +88,10 @@ static inline int uzh_parse(int argc, char **argv, int first, struct uzh_opts *o
 				struct uzh_range r;
 				unsigned long long m;
 				if (line[0] == '#') continue;
-				if (sscanf(line, "%ld %ld %llx", &r.from, &r.to, &m) == 3) { r.mask = m; o->ranges[o->nranges++] = r; }
+				memset(&r, 0, sizeof r);
+				int n = sscanf(line, "%ld %ld %llx %d %d %d %d %d %d", &r.from, &r.to, &m, &r.axes[0], &r.axes[1],
+				               &r.axes[2], &r.axes[3], &r.axes[4], &r.axes[5]);
+				if (n >= 3) { r.mask = m; r.has_axes = n > 3; o->ranges[o->nranges++] = r; }
 			}
 			fclose(f);
 		}
@@ -84,9 +107,25 @@ static inline uint64_t uzh_mask(const struct uzh_opts *o, long frame)
 	return m;
 }
 
+static inline void uzh_axes(const struct uzh_opts *o, long frame, int axes[UZH_AXES])
+{
+	memset(axes, 0, sizeof(int) * UZH_AXES);
+	for (int i = 0; i < o->nranges; i++)
+		if (o->ranges[i].has_axes && frame >= o->ranges[i].from && frame <= o->ranges[i].to)
+			memcpy(axes, o->ranges[i].axes, sizeof(int) * UZH_AXES);
+}
+
+static inline void uzh_write_file(const char *path, const void *data, size_t n)
+{
+	FILE *f = uzh_create(path);
+	if (!f) { perror(path); return; }
+	fwrite(data, 1, n, f);
+	fclose(f);
+}
+
 static inline void uzh_write_tga(const char *path, const uint32_t *bgra, int w, int h)
 {
-	FILE *f = fopen(path, "wb");
+	FILE *f = uzh_create(path);
 	if (!f) { perror(path); return; }
 	uint8_t hd[18] = {0};
 	hd[2] = 2; hd[12] = w & 255; hd[13] = w >> 8; hd[14] = h & 255; hd[15] = h >> 8; hd[16] = 32; hd[17] = 0x28;

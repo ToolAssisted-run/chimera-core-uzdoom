@@ -1,0 +1,36 @@
+{
+  "_comment": "A project of this core is a game: its IWAD (the game's main data file) and the files loaded after it.",
+  "slots": [
+    {
+      "id": "iwad",
+      "title": "slot.iwad",
+      "min": 1,
+      "max": 1,
+      "formats": [
+        "wad",
+        "iwad",
+        "ipk3",
+        "ipk7",
+        "pk3",
+        "pk7"
+      ],
+      "help": "slot.iwad.help"
+    },
+    {
+      "id": "files",
+      "title": "slot.files",
+      "min": 0,
+      "max": -1,
+      "formats": [
+        "pk3",
+        "wad",
+        "pk7",
+        "zip",
+        "7z",
+        "deh",
+        "bex"
+      ],
+      "help": "slot.files.help"
+    }
+  ]
+}

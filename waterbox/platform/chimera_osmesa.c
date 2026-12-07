@@ -36,6 +36,16 @@ int uzosm_create(int w, int h)
 		0
 	};
 	if (g_ctx) return 1;
+	/* Mesa reads its environment: nothing of the host's may choose the
+	 * driver, its threads or its version, and the shader disk cache (a
+	 * folder of the host's, and a thread) is off, in both builds */
+	static const char *const host_knobs[] = {
+		"GALLIUM_DRIVER", "LP_NUM_THREADS", "LP_DEBUG", "LP_PERF", "LP_NATIVE_VECTOR_WIDTH", "GALLIVM_DEBUG",
+		"GALLIVM_PERF", "MESA_GL_VERSION_OVERRIDE", "MESA_GLSL_VERSION_OVERRIDE", "MESA_EXTENSION_OVERRIDE",
+		"MESA_DEBUG", "MESA_NO_ERROR", "MESA_SHADER_CACHE_DIR", "ST_DEBUG", "SOFTPIPE_DEBUG", "MESA_SHADER_CACHE_MAX_SIZE",
+	};
+	for (size_t i = 0; i < sizeof host_knobs / sizeof host_knobs[0]; i++) unsetenv(host_knobs[i]);
+	setenv("MESA_SHADER_CACHE_DISABLE", "true", 1);
 	g_ctx = OSMesaCreateContextAttribs(attribs, NULL);
 	if (!g_ctx)
 	{

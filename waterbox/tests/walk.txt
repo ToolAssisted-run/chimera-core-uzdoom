@@ -1,14 +1,17 @@
-# The controls held, for the harnesses (harness.h): FROM TO MASK, the mask's
-# bits as uz_button_names (uzdoom-driver.cpp): 0x1 Forward, 0x4 Turn Left,
-# 0x8 Turn Right, 0x10 Fire, 0x20 Use, 0x40 Run, 0x100 Strafe Left.
-40 200 0x1
-120 150 0x8
-200 260 0x11
-260 420 0x41
-300 330 0x100
-420 450 0x4
-450 700 0x41
-520 540 0x20
-600 640 0x10
-700 760 0x8
-760 1050 0x51
+# The controls held, for the harnesses (harness.h): FROM TO MASK [FORWARD SIDE
+# TURN LOOK FLY WEAPON]. The mask's bits are uz_button_names' (uzdoom-driver.cpp):
+# 0x1 Fire, 0x4 Use, 0x20 Run, 0x200000 Next Weapon,
+# 0x20000000 Slot 3; the axes are the tic command's values. Freedoom MAP01:
+# walking, turning, firing, using, strafing, a weapon change.
+40 200 0x0 25 0 0 0 0 0
+120 150 0x0 25 0 -640 0 0 0
+200 260 0x1 25 0 0 0 0 0
+260 420 0x0 50 0 0 0 0 0
+300 330 0x0 50 -40 0 0 0 0
+420 450 0x0 0 0 640 0 0 0
+450 700 0x0 50 0 0 0 0 0
+520 540 0x4 50 0 0 0 0 0
+560 560 0x200000 50 0 0 0 0 0
+600 640 0x1 50 0 0 0 0 0
+700 760 0x0 0 0 -1280 0 0 0
+760 1050 0x1 50 0 0 0 0 0

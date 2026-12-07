@@ -221,14 +221,130 @@ Doom's tic command, but through UZDoom's own commands:
   next/previous, Back Automap, Start Menu; on the keyboard, UZDoom's own
   defaults (WASD, arrows, Ctrl, Space, E, 1-0, [ ], Enter, Tab, Escape).
 
+## The owner's decisions (2026-12-06)
+
+- **The renderer is Mesa's llvmpipe** compiled into the core, pinned to one
+  CPU and SSE2, as chimera-core-supermodel has it (owner, 2026-12-06).
+- **The controls are the tic command** and the engine's commands, with the
+  controller's defaults above (owner, 2026-12-06).
+- Reelism 2 stays on jaffanator01 only; After Doom stays untried unless it
+  is sent (decided by the session that maintains Chimera, 2026-12-06, on
+  this core's recommendation).
+
+## The second round (2026-12-06)
+
+- **llvmpipe.** waterbox/build-llvm.sh (LLVM 18.1.8, no threads, X86 only)
+  and waterbox/setup-mesa.sh with mesa-patches/0001 (one baseline x86-64
+  CPU, one processor: no rasteriser thread) and 0002, both from
+  chimera-core-supermodel; platform/jit-symbols.c answers LLVM's dlopen and
+  dlsym; the native reference links the sandbox's own math functions
+  (make-native-libm.sh). Mesa's shader disk cache is off and every Mesa
+  variable of the host's environment is cleared before the context is made
+  (chimera_osmesa.c): the cache is a folder of the host's and starts a
+  thread. The core declares miniBox's machine specification version 3,
+  whose mmap keeps an address hint only where the pages are free (LLVM's
+  code generator asks for the pages next to its last ones).
+- **Sound** (patch 0009, platform/chimera_sound.cpp): a mixer of the core's
+  own in place of OpenAL. The driver asks for one tic of sound at the end of
+  each frame, 1260 stereo samples at 44100 Hz; a sound that reaches its end
+  in a mix is reported ended at the next tic, so whether a sound still plays
+  (which ZScript can ask) follows from the frames and nothing else. Music is
+  ZMusic's OPL synthesizer (FluidSynth, the default, starts a thread).
+  Simple stereo placement from UZDoom's own rolloff; no reverb or Doppler.
+- **rand.** UZDoom picks a sound of a random set with the C library's rand()
+  (s_sound.cpp) and seeds it at startup: glibc's and musl's sequences
+  differ, and with them which pistol sound played, how long it lasted, and
+  from there which sounds started later. rand and srand are musl's in both
+  builds (chimera_seams.c).
+- **The controls** (patch 0008, uzdoom-driver.cpp): 47 buttons and 6 axes.
+  Forward, Side, Turn, Look and Fly Speed are the tic command's values;
+  the movement buttons give UZDoom's key speeds while their axis is 0; Fire,
+  Alt Fire, Use, Jump, Crouch, Run, Reload, Zoom, User 1-4 and Turn 180 are
+  the command's bits; Next/Previous Weapon, Slot 1-0 and the Weapon Slot
+  axis send DEM_WEAPSELECT on the frame they are pressed; the item controls
+  run UZDoom's invnext, invprev, invuse and invdrop at the tic; the
+  console's controls (Menu, Enter, the arrows, Yes, No, Automap, Pause) are
+  key presses. Enter is unbound from Use Item.
+- **The project**: an IWAD slot (one file) and a Mods slot (any number, in
+  load order; .deh and .bex go to -deh); settings skill, startMap,
+  compatibility (UZDoom's compatmode), rngSeed, picture (320x200 or
+  640x400) and renderer (paletted or true colour). The engine's data
+  (uzdoom.pk3, game_support.pk3) are the package's assets. A Game State
+  domain holds the tic, the level's time and tallies, and the player's
+  health, position, velocity and angles.
+- **What the game writes** (saves, a mod's autosaves) are files in the
+  machine's memory (chimera_seams.c: fopen for writing, rename, remove,
+  scandir, stat): written, read back, listed by the load menu, and carried
+  by every savestate. Before, a mod's autosave failed with "Save failed".
+- **musl's realloc and mremap.** Under version 3, musl's realloc of a large
+  block moves it with mremap; Reelism 2 crashed in its serializer at its
+  start. No mremap reaches the machine now: a growth is refused and realloc
+  copies; a shrink is told done (refusing it makes musl copy the old, larger
+  size into the new block).
+- **The gates**: waterbox/run-gate.sh (native=sandbox, sound, controls,
+  rerecord, session, clock, refusals, and Reelism 2 where its files are
+  given) and waterbox/tests/run-frontend.sh (the package, Chimera's
+  contract tests, chimera-run from a movie, Chimera's window headless: the
+  project, the core's refusal, the bindings, nothing written outside its
+  folder). GATE_BREAK=all and FRONTEND_BREAK=1 break every leg on purpose.
+
+## Measured on llvmpipe (2026-12-06 and 07)
+
+jaffanator01, the load average between 100 and 260; 320x200, paletted.
+
+- **Speed**: Freedoom MAP01 played (walk.txt) 52.3 frames a second in the
+  sandbox over 1050 frames (42.2 in the gate's 700 under more load; 28.7
+  under a load of 260), native 33 to 60; the title demo, with its changes
+  of level, 46.6 in the sandbox and 59.6 native over 2800 frames. softpipe
+  gave 3.0. Reelism 2 natively 13.7 over its start (105 frames).
+- **States**, Freedoom MAP01 played, frames 175 to 1050: 71.5 to 72.6 MB,
+  saved in 7.3 to 8.6 ms (the fastest of five; the first save of a run
+  takes about 19 ms), loaded in 6.1 to 7.2 ms. On softpipe they were 38 to
+  48 MB: llvmpipe's own memory (LLVM's code and data for each shader) is
+  about 25 MB of every state. Init 8.6 s, the seal 0.17 s.
+- **Proved**: the core gate's seven legs (native=sandbox over 700 frames:
+  picture, sound, Game State and tic; the sound is there; the controls
+  move the player; rerecord; a new host at frame 70; 40 ms of the host's
+  time a frame changes nothing; the refusals) and all seven fail with
+  GATE_BREAK=all; the frontend gate's seven (the package, Chimera's
+  contract tests, chimera-run from a movie, the project in Chimera's
+  window headless, the refusal's text, the bindings, nothing written
+  outside its folder), of which the four with a deliberate break fail with
+  FRONTEND_BREAK=1 (the package, the contract tests and the folder check
+  have none: the contract tests are Chimera's own); 2800 frames of the
+  title demo native=sandbox.
+- **Not proved**: Reelism 2 in the sandbox (below); Windows and macOS; a
+  movie made in the window; CI (the workflow is written, never run).
+
+## Reelism 2 on llvmpipe: open (2026-12-06)
+
+Reelism 2 (with DOOM2.WAD or freedoom2.wad) crashes in the sandbox at its
+first change of level, about frame 40, when llvmpipe draws; the native
+reference does not, and runs clean under valgrind's memcheck (no invalid
+read or write over its start and first change of level). What was tried:
+
+- with softpipe in place of llvmpipe (the same build, GALLIUM_DRIVER) the
+  sandbox runs Reelism 2 and agrees with the native reference frame for
+  frame (140 frames, 2.4 frames a second);
+- the crash moves with the memory's layout: a write to a read-only page
+  under a game object (FDynamicLight::UnlinkLight), a null pointer in the
+  garbage collector's marking, a null name in the serializer at its start;
+- not the machine specification (version 2 crashes the same way), not
+  LLVM's freed mappings being reused (kept mapped: the same), not
+  persistent buffer mapping or storage buffers (hidden from UZDoom by
+  MESA_EXTENSION_OVERRIDE: the same);
+- Freedoom does not crash: 2800 frames of its title demo, with its changes
+  of level, agree native=sandbox.
+
+So something of llvmpipe's in the sandbox writes where it should not when
+Reelism 2's level changes, and only there. Not found yet. The gate's
+reelism2 leg (local only) fails on it.
+
 ## Next
 
-1. The renderer's speed, which is the owner's to decide (the report's
-   question): softpipe is about 3 frames a second here.
-2. Sound: UZDoom's mixer (ZMusic and the sound renderer) run for exactly one
-   tic's samples each frame, as the DSDA core does.
-3. The package: waterbox.config, file slots (IWAD as firmware or game file,
-   the mods), settings in place of uzdoom-args.txt, the controls above, the
-   memory domains, the gate (run-gate.sh) and the frontend gate.
-4. Saves made in the game (G_DoSaveGame) kept in the machine's memory; the
-   console's quit and every exit kept from ending the machine.
+1. Reelism 2's crash on llvmpipe in the sandbox (above).
+2. The console's quit and every exit kept from ending the machine.
+3. Windows: the frontend gate's scenario on the Windows VM.
+4. Mesa's guest build with -mno-tls-direct-seg-refs (an Intel Mac), and
+   an aarch64 package.
+5. A mod's own network events as controls (DEM_NETEVENT), per mod.

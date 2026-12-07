@@ -1,7 +1,8 @@
 # AGENTS.md - chimera-core-uzdoom
 
-UZDoom as a Chimera core. First milestone: it runs in miniBox, one thread,
-one tic a frame, the picture drawn by Mesa softpipe; no sound, no package.
+UZDoom as a Chimera core: one thread, one tic a frame, the picture drawn by
+Mesa's llvmpipe compiled into the core, the core's own sound mixer, the
+controls as the tic command.
 Read `docs/PLAN.md` (decisions, measurements) before changing anything, and
 Chimera's `AGENTS.md` and `docs/new-core.md` for the rules every core keeps.
 
@@ -14,8 +15,12 @@ Chimera's `AGENTS.md` and `docs/new-core.md` for the rules every core keeps.
   with one commit per patch (`git format-patch`), never by diffing a tree
   two patches touch.
 - `waterbox/platform/` - UZDoom's platform layer for the core, in place of
-  `src/common/platform/posix/sdl`: video (OSMesa), input (keys from the
-  driver), system (no host paths), seams (wrapped C library calls).
+  `src/common/platform/posix/sdl`: video (OSMesa), input (the menu's keys),
+  sound (the mixer), system (no host paths), seams (wrapped C library calls:
+  the clock, rand, the files the game writes, threads, mremap), the project's
+  settings and slots (chimera_wbx.c), LLVM's dynamic loader (jit-symbols.c).
+- `waterbox/gen-declaration.py`, `waterbox/texts.py` - the declarations and
+  every text in every language Chimera has.
 - `waterbox/uzdoom-driver.cpp` - the engine on its own stack, one frame at a
   time; the clock; the controls.
 - `waterbox/wbx-entry.cpp` - the guest ABI.
@@ -28,11 +33,15 @@ Chimera's `AGENTS.md` and `docs/new-core.md` for the rules every core keeps.
 ## Commands, in order
 
     mb=<chimera>/extern/chimera-common-minibox     # built: meson-linux and meson-cpp
+    waterbox/build-llvm.sh native && waterbox/build-llvm.sh guest -m "$mb"
     waterbox/setup-mesa.sh -n && waterbox/setup-mesa.sh -m "$mb"
     waterbox/build-core.sh native -m "$mb" -j 16
     waterbox/build-core.sh guest -m "$mb" -j 16
     build/native/run-native <workdir> --frames N [--input FILE]
     build/guest/run-wbx build/guest/core.wbx <workdir> --frames N [--input FILE] [--measure-every K]
+    waterbox/run-gate.sh
+    waterbox/tests/run-frontend.sh --chimera-root <chimera>
+    python3 waterbox/gen-declaration.py    # after changing the controls, settings or texts
 
 A work dir is in `docs/BUILDING.md`. Native and sandbox digests must agree.
 

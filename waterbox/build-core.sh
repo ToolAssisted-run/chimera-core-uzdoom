@@ -59,7 +59,7 @@ fi
 mesa="$root/build/mesa"
 [ -f "$mesa/include/GL/osmesa.h" ] || { echo "build-core: no Mesa (run setup-mesa.sh)" >&2; exit 1; }
 plat="$here/platform"
-plat_srcs="$plat/chimera_video.cpp;$plat/chimera_input.cpp;$plat/chimera_system.cpp;$plat/chimera_osmesa.c;$here/uzdoom-driver.cpp;$here/coroutine.c"
+plat_srcs="$plat/chimera_video.cpp;$plat/chimera_input.cpp;$plat/chimera_system.cpp;$plat/chimera_sound.cpp;$plat/chimera_osmesa.c;$plat/chimera_wbx.c;$here/uzdoom-driver.cpp;$here/coroutine.c"
 # Nothing of the host's: no SDL, no sound device, no curl, no GTK, no
 # system copies of the libraries UZDoom carries.
 cmake_common=(
@@ -79,7 +79,17 @@ cmake_common=(
 # the command line would replace the guest toolchain's (its musl specs).
 # ESFMu's x86-64 inline assembly (ZMusic's OPL3 emulator) asks for register
 # constraints the large code model cannot meet; its C does the same work.
-export CFLAGS="-I$mesa/include -D_ESFMU_DISABLE_ASM_OPTIMIZATIONS" CXXFLAGS="-I$mesa/include -D_ESFMU_DISABLE_ASM_OPTIMIZATIONS"
+# miniBox's guest kit headers read the project's settings and slots
+# (platform/chimera_wbx.c), in both builds.
+extra="-I$mesa/include -I$minibox/source/guest/include -I$minibox/extern/jsmn -D_ESFMU_DISABLE_ASM_OPTIMIZATIONS"
+export CFLAGS="$extra" CXXFLAGS="$extra"
+# CMake reads them on a build tree's first configure only: a tree made with
+# other ones is made again
+fresh_tree() {
+	if [ -f "$1/CMakeCache.txt" ] && [ "$(cat "$1/.chimera-flags" 2>/dev/null)" != "$extra" ]; then rm -rf "$1"; fi
+	mkdir -p "$1"
+	printf '%s' "$extra" > "$1/.chimera-flags"
+}
 
 engine_libs() {
 	# the engine whole (its objects register themselves by static constructors),
@@ -96,15 +106,22 @@ mesa_parts() {
 	local target
 	target="$(find "$dir/src/gallium/targets/osmesa" -name target.c.o | head -1)"
 	[ -n "$target" ] || { echo "build-core: no Mesa in $dir (run setup-mesa.sh)" >&2; exit 1; }
+	# Mesa and the LLVM its llvmpipe makes code with (build-llvm.sh), in one group
+	local llvm="$root/build/llvm-$2/lib"
+	ls "$llvm"/libLLVM*.a > /dev/null 2>&1 || { echo "build-core: no LLVM in $llvm (run build-llvm.sh $2)" >&2; exit 1; }
 	echo "$target -Wl,--start-group"
 	find "$dir" -name '*.a' | sort
+	ls "$llvm"/libLLVM*.a | sort
 	echo "-Wl,--end-group"
 }
-wraps="-Wl,--wrap=time -Wl,--wrap=pthread_create -Wl,--wrap=mkdir -Wl,--wrap=access -Wl,--wrap=getcwd -Wl,--wrap=unlink -Wl,--wrap=remove -Wl,--wrap=rename -Wl,--wrap=fopen -Wl,--wrap=open -Wl,--wrap=stat -Wl,--wrap=lstat"
+wraps="-Wl,--wrap=time -Wl,--wrap=pthread_create -Wl,--wrap=mkdir -Wl,--wrap=access -Wl,--wrap=getcwd -Wl,--wrap=unlink -Wl,--wrap=remove -Wl,--wrap=rename -Wl,--wrap=fopen -Wl,--wrap=open -Wl,--wrap=stat -Wl,--wrap=lstat -Wl,--wrap=rand -Wl,--wrap=srand -Wl,--wrap=scandir"
+# LLVM's JIT asks the dynamic loader for the program itself (platform/jit-symbols.c)
+wraps="$wraps -Wl,--wrap=dlopen -Wl,--wrap=dlsym -Wl,--wrap=dlclose"
 
 case "$flavour" in
 	native)
 		b="$root/build/native-cmake"
+		fresh_tree "$b"
 		cmake -S "$src" -B "$b" "${cmake_common[@]}" > "$root/build/native-cmake.log" 2>&1 || { tail -40 "$root/build/native-cmake.log" >&2; exit 1; }
 		ninja -C "$b" -j "$jobs"
 		[ -f "$b/src/libuzdoom.a" ] || { echo "build-core: no engine library in $b/src" >&2; exit 1; }
@@ -112,9 +129,14 @@ case "$flavour" in
 		mkdir -p "$out/data"
 		cp "$b/uzdoom.pk3" "$b/game_support.pk3" "$out/data/"
 		gcc -O2 -c -o "$out/chimera_seams.o" "$plat/chimera_seams.c" -I"$plat"
+		gcc -O2 -c -o "$out/jit-symbols.o" "$plat/jit-symbols.c"
+		# the sandbox's own math functions (make-native-libm.sh): the two
+		# builds compute alike, Mesa's and the engine's math included
+		[ -f "$root/build/native-libm/libchimera-m.a" ] || bash "$here/make-native-libm.sh" "$minibox"
 		# shellcheck disable=SC2046
-		g++ -O2 -no-pie -o "$out/run-native" "$here/run-native.cpp" -I"$here" "$out/chimera_seams.o" \
-			$(engine_libs "$b") $(mesa_parts build-native) $wraps \
+		g++ -O2 -no-pie -o "$out/run-native" "$here/run-native.cpp" -I"$here" "$out/chimera_seams.o" "$out/jit-symbols.o" \
+			$(engine_libs "$b") $(mesa_parts build-native native) "$root/build/native-libm/libchimera-m.a" \
+			$(cat "$root/build/native-libm/wrap-flags") $wraps \
 			-static-libstdc++ -static-libgcc -lpthread -ldl -lm
 		echo "build-core: $out/run-native"
 		;;
@@ -124,6 +146,7 @@ case "$flavour" in
 		sr="$mb_cpp/guest-sysroot"
 		[ -f "$sr/lib/libstdc++.a" ] || { echo "build-core: miniBox's C++ guest toolchain is missing ($sr)" >&2; exit 1; }
 		b="$root/build/guest-cmake"
+		fresh_tree "$b"
 		[ -d "$mesa/uapi-include/linux" ] || { echo "build-core: no $mesa/uapi-include (setup-mesa.sh makes it)" >&2; exit 1; }
 		export MINIBOX_UAPI="$mesa/uapi-include"
 		MINIBOX_SYSROOT="$sr" cmake -S "$src" -B "$b" "${cmake_common[@]}" \
@@ -136,7 +159,8 @@ case "$flavour" in
 		out="$root/build/guest"
 		mkdir -p "$out"
 		gflags="-specs $sr/lib/musl-gcc.specs -O2 -mcmodel=large -mno-red-zone -mno-tls-direct-seg-refs -mstack-protector-guard=global -fno-stack-protector -fno-pic -fno-pie -fcf-protection=none"
-		gcc $gflags -c -o "$out/chimera_seams.o" "$plat/chimera_seams.c" -I"$plat"
+		gcc $gflags -DCHIMERA_GUEST -c -o "$out/chimera_seams.o" "$plat/chimera_seams.c" -I"$plat"
+		gcc $gflags -c -o "$out/jit-symbols.o" "$plat/jit-symbols.c"
 		gccver="$(gcc -dumpfullversion)"
 		g++ $gflags -fexceptions -I"$sr/include/c++/$gccver" -I"$sr/include/c++/$gccver/x86_64-linux-musl" \
 			-I"$minibox/extern/emulibc" -I"$minibox/source/guest/include" -I"$here" \
@@ -147,9 +171,9 @@ case "$flavour" in
 			-T "$minibox/source/guest/linkscript.T" \
 			-Wl,-u,pthread_mutexattr_init -Wl,-u,pthread_mutexattr_settype -Wl,-u,pthread_mutexattr_destroy \
 			-Wl,-u,pthread_once -Wl,-u,pthread_cond_wait -Wl,-u,pthread_cond_broadcast -Wl,-u,pthread_key_create \
-			-o "$out/core.wbx.tmp" "$out/wbx-entry.o" "$out/chimera_seams.o" \
-			$(engine_libs "$b") $(mesa_parts build-guest2) \
-			"$mb_cpp/source/guest/cxxglue.c.o" "$mb_cpp/source/guest/emulibc.c.o" $wraps \
+			-o "$out/core.wbx.tmp" "$out/wbx-entry.o" "$out/chimera_seams.o" "$out/jit-symbols.o" \
+			$(engine_libs "$b") $(mesa_parts build-guest2 guest) \
+			"$mb_cpp/source/guest/cxxglue.c.o" "$mb_cpp/source/guest/emulibc.c.o" $wraps -Wl,--wrap=__mremap \
 			-L"$sr/lib" -lstdc++ -lm -lgcc -lgcc_eh -lc
 		python3 "$minibox/source/guest/wbx-tp-rewrite.py" "$out/core.wbx.tmp"
 		sh "$minibox/source/guest/check-wbx.sh" "$out/core.wbx.tmp"

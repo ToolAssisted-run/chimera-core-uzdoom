@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Sun, 6 Dec 2026 07:01:35 +0100
+Subject: [PATCH] chimera: the core's controls are the tic command
+
+---
+ src/g_game.cpp | 33 +++++++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
+diff --git a/src/g_game.cpp b/src/g_game.cpp
+index c58a96b..3128fe7 100644
+--- a/src/g_game.cpp
++++ b/src/g_game.cpp
+@@ -641,6 +641,14 @@ ADD_STAT (digital)
+ // or reads it from the demo buffer.
+ // If recording a demo, write it out
+ //
++#ifdef CHIMERA_CORE
++// The Chimera core's controls: the tic command's values as the frame gives
++// them (uzdoom-driver.cpp), in place of the key bindings'. weapon: -1 none,
++// 0-9 a slot, 100 next, 101 previous; items: 1 next, 2 previous, 4 use,
++// 8 drop. Returns 0 when the core gives no command (the bindings' stands).
++extern "C" int chimera_ticcmd(int *forward, int *side, int *up, int *yaw, int *pitch, uint32_t *buttons, int *weapon, int *items);
++#endif
++
+ void G_BuildTiccmd (usercmd_t *cmd)
+ {
+ 	usercmd_t *base;
+@@ -868,6 +876,31 @@ void G_BuildTiccmd (usercmd_t *cmd)
+ 	LocalViewAngle = 0;
+ 	LocalViewPitch = 0;
+ 
++#ifdef CHIMERA_CORE
++	{
++		int cf, cs, cu, cy, cp, cw, ci;
++		uint32_t cb;
++		if (chimera_ticcmd(&cf, &cs, &cu, &cy, &cp, &cb, &cw, &ci))
++		{
++			cmd->buttons = cb;
++			cmd->forwardmove = cf;	// shifted by 8 below, as the bindings' are
++			cmd->sidemove = cs;
++			cmd->upmove = cu;
++			cmd->yaw = cy;
++			cmd->pitch = cp;
++			if (cw >= 0 && cw < NUM_WEAPON_SLOTS) SendWeaponSlot = cw;
++			else if (cw == 100) SendWeaponSlot = WST_NEXT;
++			else if (cw == 101) SendWeaponSlot = WST_PREV;
++			// the inventory as its console commands (invuse and invdrop are
++			// sent below as DEM_INVUSE and DEM_INVDROP)
++			if (ci & 1) C_DoCommand("invnext");
++			if (ci & 2) C_DoCommand("invprev");
++			if (ci & 4) C_DoCommand("invuse");
++			if (ci & 8) C_DoCommand("invdrop");
++		}
++	}
++#endif
++
+ 	// special buttons
+ 	if (sendturn180)
+ 	{
