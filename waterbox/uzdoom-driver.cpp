@@ -48,6 +48,7 @@ long chimera_setting_long(const char *key, long dflt);
 int chimera_slot_count(const char *id);
 const char *chimera_slot_name(const char *id, int index, char *out, int outsz);
 void chimera_sound_mix(int16_t *dest, int frames);
+void uzosm_set_driver(const char *name);
 }
 
 static const uint64_t k_tic_ns = 28571429ULL;
@@ -281,6 +282,9 @@ static int build_args(char *err, int errsz)
 	// frame with no interpolation, no frame limiter (the OPL synthesizer for
 	// music is chimera_sound.cpp's choice), and Enter not bound to Use Item (it is
 	// the menu's key here; Use Item is its own control)
+	const std::string opengl = setting("opengl", "llvmpipe");
+	if (opengl != "llvmpipe" && opengl != "softpipe") { snprintf(err, errsz, "error.setting_value\x1fopengl\x1f%s", opengl.c_str()); return 0; }
+	uzosm_set_driver(opengl.c_str());
 	const std::string renderer = setting("renderer", "paletted");
 	a.insert(a.end(), {
 		"+vid_rendermode", renderer == "truecolor" ? "1" : "0",

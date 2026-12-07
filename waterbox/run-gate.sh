@@ -10,7 +10,8 @@
 # GATE_BREAK=all (or a leg's name) breaks each leg on purpose, to see it fail
 # (Chimera's docs/gates.md): the run a leg compares against gets the input one
 # frame late, the sound check a silent recording, the controls check the idle
-# run twice, the refusals a project that has what they refuse.
+# run twice, the refusals (and the OpenGL leg's) a project that has what they
+# refuse.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
@@ -108,6 +109,38 @@ if [ "$(digests "$work/straight.log")" = "$(digests "$work/stall.log")" ]; then
 	report "clock" PASS "40 ms of the host's time before every frame: the machine runs the same 140 frames"
 else
 	report "clock" FAIL "$(diff <(digests "$work/straight.log") <(digests "$work/stall.log") | head -2 | tr '\n' ' ')"
+fi
+
+# ---- the menu's Quit Game does not end the machine ----
+quit="$here/tests/quit.txt"
+qlate="$work/quit-late.txt"
+awk '/^#/ { print; next } NF >= 3 { $1 += 1; $2 += 1; print }' "$quit" > "$qlate"
+"$rn" "$work/fd2" --frames 210 --input "$quit" > "$work/quit.native.log" 2>&1
+"$rw" "$wbx" "$work/fd2" --frames 210 --input "$(broken quit && echo "$qlate" || echo "$quit")" --dump-state "$work/quit.gs" > "$work/quit.wbx.log" 2>&1
+walked="$(python3 -c "
+import struct, sys
+def pos(p):
+    d = open(p, 'rb').read()
+    return struct.unpack_from('<3d', d, 16)
+a, b = pos(sys.argv[1]), pos(sys.argv[2])
+print('%.1f %.1f -> %.1f %.1f' % (a[0], a[1], b[0], b[1]) if (abs(a[0]-b[0]) + abs(a[1]-b[1])) > 64 else '')" "$work/idle.gs" "$work/quit.gs" 2>/dev/null)"
+if [ "$(digests "$work/quit.native.log" | wc -l)" -eq 6 ] && [ "$(digests "$work/quit.native.log")" = "$(digests "$work/quit.wbx.log")" ] && [ -n "$walked" ]; then
+	report "quit" PASS "Quit Game in the menu, answered Yes at frame 95: the game runs on to frame 210, the menu closed and the player walked ($walked); native=sandbox"
+else
+	report "quit" FAIL "$(grep -h "stopped at" "$work/quit.native.log" "$work/quit.wbx.log" | head -2 | tr '\n' ' ') $(diff <(digests "$work/quit.native.log") <(digests "$work/quit.wbx.log") | head -2 | tr '\n' ' ') walked: ${walked:-no}"
+fi
+
+# ---- the OpenGL setting: softpipe draws the 2D layer instead of llvmpipe ----
+mkwork soft "$fd2" '{"startMap": "MAP01", "skill": "4", "opengl": "softpipe"}'
+"$rn" "$work/soft" --frames 140 --input "$walk" > "$work/soft.native.log" 2>&1
+"$rw" "$wbx" "$work/soft" --frames 140 --input "$(input_for opengl)" > "$work/soft.wbx.log" 2>&1
+mkwork badgl "$fd2" "$(broken opengl && echo '{"opengl": "llvmpipe"}' || echo '{"opengl": "swrast"}')"
+"$rw" "$wbx" "$work/badgl" --frames 1 > "$work/badgl.log" 2>&1
+if [ "$(digests "$work/soft.native.log" | wc -l)" -eq 4 ] && [ "$(digests "$work/soft.native.log")" = "$(digests "$work/soft.wbx.log")" ] \
+	&& grep -q "^loadError=error.setting_value.opengl.swrast$" "$work/badgl.log"; then
+	report "opengl" PASS "softpipe: native=sandbox for 140 frames of Freedoom MAP01 ($(grep -o '[0-9.]* frames/s' "$work/soft.wbx.log")); a driver it does not know is refused"
+else
+	report "opengl" FAIL "$(diff <(digests "$work/soft.native.log") <(digests "$work/soft.wbx.log") | head -2 | tr '\n' ' ') $(grep -h loadError "$work/badgl.log")"
 fi
 
 # ---- refusals ----

@@ -10,6 +10,15 @@
 #include <GL/osmesa.h>
 
 static OSMesaContext g_ctx;
+static char g_driver[16] = "llvmpipe";
+
+/* which of Mesa's two software drivers draws: llvmpipe (machine code from
+ * LLVM, the default) or softpipe (interpreted, about a tenth of the speed) -
+ * the OpenGL setting, given by the driver before the engine starts */
+void uzosm_set_driver(const char *name)
+{
+	snprintf(g_driver, sizeof g_driver, "%s", name);
+}
 static unsigned char *g_buf;
 static int g_w, g_h;
 
@@ -40,12 +49,13 @@ int uzosm_create(int w, int h)
 	 * driver, its threads or its version, and the shader disk cache (a
 	 * folder of the host's, and a thread) is off, in both builds */
 	static const char *const host_knobs[] = {
-		"GALLIUM_DRIVER", "LP_NUM_THREADS", "LP_DEBUG", "LP_PERF", "LP_NATIVE_VECTOR_WIDTH", "GALLIVM_DEBUG",
+		"LP_NUM_THREADS", "LP_DEBUG", "LP_PERF", "LP_NATIVE_VECTOR_WIDTH", "GALLIVM_DEBUG",
 		"GALLIVM_PERF", "MESA_GL_VERSION_OVERRIDE", "MESA_GLSL_VERSION_OVERRIDE", "MESA_EXTENSION_OVERRIDE",
 		"MESA_DEBUG", "MESA_NO_ERROR", "MESA_SHADER_CACHE_DIR", "ST_DEBUG", "SOFTPIPE_DEBUG", "MESA_SHADER_CACHE_MAX_SIZE",
 	};
 	for (size_t i = 0; i < sizeof host_knobs / sizeof host_knobs[0]; i++) unsetenv(host_knobs[i]);
 	setenv("MESA_SHADER_CACHE_DISABLE", "true", 1);
+	setenv("GALLIUM_DRIVER", g_driver, 1);
 	g_ctx = OSMesaCreateContextAttribs(attribs, NULL);
 	if (!g_ctx)
 	{

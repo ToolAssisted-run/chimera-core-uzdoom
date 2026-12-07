@@ -1,0 +1,9 @@
+# The menu's Quit Game, answered Yes (patch 0010: the game keeps running and
+# the menu closes), then a walk that only a game with no menu open makes.
+# Bits (uz_button_names): 0x2000000000 Menu, 0x4000000000 Enter,
+# 0x8000000000 Up (from New Game to Quit Game), 0x80000000000 Yes.
+60 61 0x2000000000
+70 71 0x8000000000
+80 81 0x4000000000
+95 96 0x80000000000
+120 200 0x0 25 0 0 0 0 0

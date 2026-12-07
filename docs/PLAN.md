@@ -243,7 +243,8 @@ Doom's tic command, but through UZDoom's own commands:
   (chimera_osmesa.c): the cache is a folder of the host's and starts a
   thread. The core declares miniBox's machine specification version 3,
   whose mmap keeps an address hint only where the pages are free (LLVM's
-  code generator asks for the pages next to its last ones).
+  code generator asks for the pages next to its last ones) - and from
+  2026-12-07 the host can see that it does (below).
 - **Sound** (patch 0009, platform/chimera_sound.cpp): a mixer of the core's
   own in place of OpenAL. The driver asks for one tic of sound at the end of
   each frame, 1260 stereo samples at 44100 Hz; a sound that reaches its end
@@ -276,11 +277,9 @@ Doom's tic command, but through UZDoom's own commands:
   machine's memory (chimera_seams.c: fopen for writing, rename, remove,
   scandir, stat): written, read back, listed by the load menu, and carried
   by every savestate. Before, a mod's autosave failed with "Save failed".
-- **musl's realloc and mremap.** Under version 3, musl's realloc of a large
-  block moves it with mremap; Reelism 2 crashed in its serializer at its
-  start. No mremap reaches the machine now: a growth is refused and realloc
-  copies; a shrink is told done (refusing it makes musl copy the old, larger
-  size into the new block).
+- **musl's realloc and mremap** (withdrawn 2026-12-07): a wrapper kept
+  mremap from the machine after a crash in Reelism 2's serializer; the
+  crash was the version-2 mmap (below), and the wrapper is gone.
 - **The gates**: waterbox/run-gate.sh (native=sandbox, sound, controls,
   rerecord, session, clock, refusals, and Reelism 2 where its files are
   given) and waterbox/tests/run-frontend.sh (the package, Chimera's
@@ -313,38 +312,61 @@ jaffanator01, the load average between 100 and 260; 320x200, paletted.
   FRONTEND_BREAK=1 (the package, the contract tests and the folder check
   have none: the contract tests are Chimera's own); 2800 frames of the
   title demo native=sandbox.
-- **Not proved**: Reelism 2 in the sandbox (below); Windows and macOS; a
+- **Not proved**: Reelism 2 in the sandbox (below; proved on 2026-12-07); Windows and macOS; a
   movie made in the window; CI (the workflow is written, never run).
 
-## Reelism 2 on llvmpipe: open (2026-12-06)
+## Reelism 2 on llvmpipe: the cause (2026-12-07)
 
-Reelism 2 (with DOOM2.WAD or freedoom2.wad) crashes in the sandbox at its
-first change of level, about frame 40, when llvmpipe draws; the native
-reference does not, and runs clean under valgrind's memcheck (no invalid
-read or write over its start and first change of level). What was tried:
+Reelism 2 crashed in the sandbox at its first change of level when llvmpipe
+drew, and not natively (valgrind's memcheck found nothing there); with
+softpipe it ran. Every mapping call logged in the guest showed why: LLVM's
+code generator asked for a page next to its last one (a bare mmap hint),
+and miniBox mapped it where it pointed - over a block musl's malloc had
+taken a moment before - then LLVM made it read-only, under the game's
+objects. That is machine specification version 2's mmap. The core had
+declared version 3, whose hint is kept only where the pages are free, but
+`const unsigned int __wbx_machine_spec = 3;` in a C++ file is internal even
+inside extern "C" braces: the image held `_ZL18__wbx_machine_spec`, a local
+symbol, the host found no `__wbx_machine_spec`, and ran the core as version
+2 without a word. So every run until 2026-12-07 was version 2, the
+softpipe milestone's too (it has no LLVM, which is why it never met this).
 
-- with softpipe in place of llvmpipe (the same build, GALLIUM_DRIVER) the
-  sandbox runs Reelism 2 and agrees with the native reference frame for
-  frame (140 frames, 2.4 frames a second);
-- the crash moves with the memory's layout: a write to a read-only page
-  under a game object (FDynamicLight::UnlinkLight), a null pointer in the
-  garbage collector's marking, a null name in the serializer at its start;
-- not the machine specification (version 2 crashes the same way), not
-  LLVM's freed mappings being reused (kept mapped: the same), not
-  persistent buffer mapping or storage buffers (hidden from UZDoom by
-  MESA_EXTENSION_OVERRIDE: the same);
-- Freedoom does not crash: 2800 frames of its title demo, with its changes
-  of level, agree native=sandbox.
+The fix: the symbol declared extern before it is defined (wbx-entry.cpp),
+and build-core.sh refuses a core.wbx without the global symbol. The
+mremap workaround of 2026-12-06 is gone: it treated the same corruption.
+For every core, miniBox's check-wbx.sh now refuses an image that defines
+the symbol only locally (a commit in miniBox, with a test that fails
+without it).
 
-So something of llvmpipe's in the sandbox writes where it should not when
-Reelism 2's level changes, and only there. Not found yet. The gate's
-reelism2 leg (local only) fails on it.
+Measured after the fix, jaffanator01 under load, the core gate's Reelism 2
+test (DOOM2.WAD, fight.txt, 350 frames, llvmpipe): native=sandbox at every
+35th frame; the state 111.9 MB, saved in 22.4 ms (11.5 the fastest), loaded
+in 10.3 ms (10.2); 17.7 frames a second over the 350 frames, which hold the
+mod's start and its first change of level. Freedoom MAP01's state at
+frame 70 is 70.5 MB.
+
+## The third round (2026-12-07)
+
+- **The OpenGL setting** (owner, 2026-12-07: "if it's cheap"): llvmpipe, the
+  default, or softpipe, which draws the same 2D layer at about a tenth of
+  the speed, for a mod llvmpipe does not draw right. Mesa's own
+  GALLIUM_DRIVER, set by the core before the context is made. It changes the
+  picture and the speed only.
+- **The game does not quit** (patch 0010): the console's quit and exit, and
+  the menu's Quit Game, print that the game keeps running; the menu closes.
+  Before, they ended the engine and the machine ran nothing more.
+- **Proved**: the core gate has ten tests now. New: "quit" (the menu's
+  Quit Game answered Yes at frame 95, tests/quit.txt: both runs print that
+  the game keeps running, reach frame 210 and walk the player, native=
+  sandbox) and "opengl" (softpipe native=sandbox over 140 frames, 8.0
+  frames a second; "swrast" refused with its text). Each of the two fails
+  with GATE_BREAK set to its name. All ten pass; the frontend gate's seven
+  pass on the same core.wbx (the contract tests read the new setting and
+  its texts).
 
 ## Next
 
-1. Reelism 2's crash on llvmpipe in the sandbox (above).
-2. The console's quit and every exit kept from ending the machine.
-3. Windows: the frontend gate's scenario on the Windows VM.
-4. Mesa's guest build with -mno-tls-direct-seg-refs (an Intel Mac), and
+1. Windows: the frontend gate's scenario on the Windows VM.
+2. Mesa's guest build with -mno-tls-direct-seg-refs (an Intel Mac), and
    an aarch64 package.
-5. A mod's own network events as controls (DEM_NETEVENT), per mod.
+3. A mod's own network events as controls (DEM_NETEVENT), per mod.

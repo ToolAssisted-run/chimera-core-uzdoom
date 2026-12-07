@@ -422,6 +422,53 @@ text("error.engine_stopped",
      uk="UZDoom зупинився під час запуску: %1", vi="UZDoom đã dừng khi đang khởi động: %1",
      zh_CN="UZDoom 在启动时停止：%1", zh_TW="UZDoom 在啟動時停止：%1")
 
+
+text("setting.opengl", en="OpenGL", ca="OpenGL", cs="OpenGL", da="OpenGL", de="OpenGL", el="OpenGL", es="OpenGL",
+     fi="OpenGL", fr="OpenGL", hu="OpenGL", id="OpenGL", it="OpenGL", ja="OpenGL", ko="OpenGL", nb="OpenGL", nl="OpenGL",
+     pl="OpenGL", pt="OpenGL", ro="OpenGL", ru="OpenGL", sv="OpenGL", tr="OpenGL", uk="OpenGL", vi="OpenGL",
+     zh_CN="OpenGL", zh_TW="OpenGL")
+text("setting.opengl.about",
+     en="Which of Mesa's software drivers, inside the core, draws the status bar, the menus and the 3D view's frame: llvmpipe, fast, or softpipe, about a tenth of its speed, kept for a mod llvmpipe does not draw right. It changes the picture and the speed only.",
+     ca="Quin dels controladors per programari de Mesa, dins del nucli, dibuixa la barra d'estat, els menús i el marc de la vista 3D: llvmpipe, ràpid, o softpipe, a una desena part de la velocitat, per a un mod que llvmpipe no dibuixi bé. Només canvia la imatge i la velocitat.",
+     cs="Který ze softwarových ovladačů Mesa uvnitř jádra kreslí stavový řádek, nabídky a rámec 3D pohledu: rychlý llvmpipe, nebo softpipe s desetinou rychlosti, pro mod, který llvmpipe nekreslí správně. Mění jen obraz a rychlost.",
+     da="Hvilken af Mesas softwaredrivere i kernen der tegner statuslinjen, menuerne og 3D-visningens ramme: llvmpipe, hurtig, eller softpipe, omkring en tiendedel af hastigheden, til et mod som llvmpipe ikke tegner rigtigt. Det ændrer kun billedet og hastigheden.",
+     de="Welcher der Software-Treiber von Mesa im Core die Statusleiste, die Menüs und den Rahmen der 3D-Ansicht zeichnet: llvmpipe, schnell, oder softpipe, mit etwa einem Zehntel der Geschwindigkeit, für einen Mod, den llvmpipe nicht richtig zeichnet. Es ändert nur das Bild und die Geschwindigkeit.",
+     el="Ποιος από τους οδηγούς λογισμικού της Mesa, μέσα στον πυρήνα, σχεδιάζει τη γραμμή κατάστασης, τα μενού και το πλαίσιο της 3D όψης: το γρήγορο llvmpipe ή το softpipe, με περίπου το ένα δέκατο της ταχύτητας, για ένα mod που το llvmpipe δεν σχεδιάζει σωστά. Αλλάζει μόνο την εικόνα και την ταχύτητα.",
+     es="Cuál de los controladores por software de Mesa, dentro del núcleo, dibuja la barra de estado, los menús y el marco de la vista 3D: llvmpipe, rápido, o softpipe, a una décima parte de su velocidad, para un mod que llvmpipe no dibuje bien. Solo cambia la imagen y la velocidad.",
+     fi="Mikä Mesan ohjelmistoajureista ytimen sisällä piirtää tilarivin, valikot ja 3D-näkymän kehyksen: nopea llvmpipe tai softpipe, noin kymmenesosan nopeudella, modille, jota llvmpipe ei piirrä oikein. Se muuttaa vain kuvaa ja nopeutta.",
+     fr="Lequel des pilotes logiciels de Mesa, dans le cœur, dessine la barre d'état, les menus et le cadre de la vue 3D : llvmpipe, rapide, ou softpipe, à environ un dixième de sa vitesse, pour un mod que llvmpipe ne dessine pas bien. Il ne change que l'image et la vitesse.",
+     hu="A Mesa szoftveres meghajtói közül melyik rajzolja a magban az állapotsort, a menüket és a 3D nézet keretét: a gyors llvmpipe vagy a softpipe, nagyjából tizedakkora sebességgel, egy modhoz, amelyet az llvmpipe nem rajzol jól. Csak a képet és a sebességet változtatja.",
+     id="Driver perangkat lunak Mesa mana, di dalam core, yang menggambar bilah status, menu, dan bingkai tampilan 3D: llvmpipe yang cepat, atau softpipe, sekitar sepersepuluh kecepatannya, untuk mod yang tidak digambar benar oleh llvmpipe. Hanya mengubah gambar dan kecepatan.",
+     it="Quale dei driver software di Mesa, dentro il core, disegna la barra di stato, i menu e la cornice della vista 3D: llvmpipe, veloce, o softpipe, a circa un decimo della velocità, per un mod che llvmpipe non disegna bene. Cambia solo l'immagine e la velocità.",
+     ja="コア内の Mesa のソフトウェアドライバーのどちらでステータスバー、メニュー、3D 画面の枠を描くか: 高速な llvmpipe か、約 10 分の 1 の速度の softpipe (llvmpipe で正しく描けない MOD 用)。画面と速度だけが変わります。",
+     ko="코어 안의 Mesa 소프트웨어 드라이버 중 어느 것이 상태 표시줄, 메뉴, 3D 화면의 틀을 그릴지: 빠른 llvmpipe, 또는 llvmpipe가 제대로 그리지 못하는 모드를 위한 약 10분의 1 속도의 softpipe. 화면과 속도만 바뀝니다.",
+     nb="Hvilken av Mesas programvaredrivere i kjernen som tegner statuslinjen, menyene og rammen til 3D-visningen: llvmpipe, rask, eller softpipe, rundt en tidel av hastigheten, for et mod som llvmpipe ikke tegner riktig. Det endrer bare bildet og hastigheten.",
+     nl="Welke van de softwarestuurprogramma's van Mesa, in de core, de statusbalk, de menu's en de rand van het 3D-beeld tekent: llvmpipe, snel, of softpipe, op ongeveer een tiende van de snelheid, voor een mod die llvmpipe niet goed tekent. Het verandert alleen het beeld en de snelheid.",
+     pl="Który z programowych sterowników Mesa w rdzeniu rysuje pasek stanu, menu i ramę widoku 3D: szybki llvmpipe lub softpipe, z około jedną dziesiątą szybkości, dla moda, którego llvmpipe nie rysuje dobrze. Zmienia tylko obraz i szybkość.",
+     pt="Qual dos drivers por software do Mesa, dentro do núcleo, desenha a barra de status, os menus e a moldura da vista 3D: llvmpipe, rápido, ou softpipe, a cerca de um décimo da velocidade, para um mod que o llvmpipe não desenhe bem. Muda só a imagem e a velocidade.",
+     ro="Care dintre driverele software Mesa, din nucleu, desenează bara de stare, meniurile și rama vederii 3D: llvmpipe, rapid, sau softpipe, la circa o zecime din viteză, pentru un mod pe care llvmpipe nu îl desenează bine. Schimbă doar imaginea și viteza.",
+     ru="Какой из программных драйверов Mesa внутри ядра рисует строку состояния, меню и рамку 3D-вида: быстрый llvmpipe или softpipe, примерно в десять раз медленнее, для мода, который llvmpipe рисует неправильно. Меняет только изображение и скорость.",
+     sv="Vilken av Mesas mjukvarudrivrutiner i kärnan som ritar statusraden, menyerna och 3D-vyns ram: llvmpipe, snabb, eller softpipe, med ungefär en tiondel av hastigheten, för en modd som llvmpipe inte ritar rätt. Den ändrar bara bilden och hastigheten.",
+     tr="Çekirdekteki Mesa yazılım sürücülerinden hangisinin durum çubuğunu, menüleri ve 3B görünümün çerçevesini çizdiği: hızlı llvmpipe ya da llvmpipe'ın doğru çizmediği bir mod için yaklaşık onda bir hızda softpipe. Yalnızca görüntüyü ve hızı değiştirir.",
+     uk="Який із програмних драйверів Mesa всередині ядра малює рядок стану, меню та рамку 3D-вигляду: швидкий llvmpipe або softpipe, приблизно вдесятеро повільніший, для мода, який llvmpipe малює неправильно. Змінює лише зображення і швидкість.",
+     vi="Trình điều khiển phần mềm nào của Mesa, bên trong lõi, vẽ thanh trạng thái, menu và khung của khung cảnh 3D: llvmpipe nhanh, hoặc softpipe, chậm khoảng mười lần, cho một mod mà llvmpipe vẽ không đúng. Chỉ thay đổi hình và tốc độ.",
+     zh_CN="由核心内 Mesa 的哪个软件驱动绘制状态栏、菜单和 3D 视图的边框：快速的 llvmpipe，或速度约为其十分之一的 softpipe（用于 llvmpipe 画不对的模组）。只改变画面和速度。",
+     zh_TW="由核心內 Mesa 的哪個軟體驅動繪製狀態列、選單和 3D 視圖的邊框：快速的 llvmpipe，或速度約為其十分之一的 softpipe（用於 llvmpipe 畫不對的模組）。只改變畫面和速度。")
+text("error.setting_value",
+     en="The setting %1 is %2, which is not one of its choices.", ca="El paràmetre %1 val %2, que no és cap de les seves opcions.",
+     cs="Nastavení %1 je %2, což není žádná z jeho možností.", da="Indstillingen %1 er %2, som ikke er et af dens valg.",
+     de="Die Einstellung %1 ist %2, keine ihrer Möglichkeiten.", el="Η ρύθμιση %1 είναι %2, που δεν είναι καμία από τις επιλογές της.",
+     es="El ajuste %1 vale %2, que no es ninguna de sus opciones.", fi="Asetus %1 on %2, joka ei ole mikään sen vaihtoehdoista.",
+     fr="Le réglage %1 vaut %2, qui n'est pas l'un de ses choix.", hu="A(z) %1 beállítás értéke %2, ami nem tartozik a választásai közé.",
+     id="Pengaturan %1 bernilai %2, yang bukan salah satu pilihannya.", it="L'impostazione %1 vale %2, che non è tra le sue scelte.",
+     ja="設定 %1 は %2 ですが、これは選択肢にありません。", ko="설정 %1의 값 %2은(는) 선택지에 없습니다.",
+     nb="Innstillingen %1 er %2, som ikke er et av valgene.", nl="De instelling %1 is %2, wat geen van haar keuzes is.",
+     pl="Ustawienie %1 ma wartość %2, której nie ma wśród jego opcji.", pt="A configuração %1 vale %2, que não é uma das suas opções.",
+     ro="Setarea %1 este %2, care nu este una dintre opțiunile ei.", ru="Параметр %1 равен %2, а такого варианта нет.",
+     sv="Inställningen %1 är %2, som inte är ett av dess val.", tr="%1 ayarı %2, bu seçeneklerinden biri değil.",
+     uk="Параметр %1 дорівнює %2, а такого варіанта немає.", vi="Thiết lập %1 là %2, không phải một trong các lựa chọn của nó.",
+     zh_CN="设置 %1 的值为 %2，不在可选项中。", zh_TW="設定 %1 的值為 %2，不在可選項中。")
+
 for key, by in T.items():
     missing = [l for l in LANGUAGES if l not in by]
     assert not missing, (key, missing)

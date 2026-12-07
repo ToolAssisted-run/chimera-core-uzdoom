@@ -173,8 +173,14 @@ case "$flavour" in
 			-Wl,-u,pthread_once -Wl,-u,pthread_cond_wait -Wl,-u,pthread_cond_broadcast -Wl,-u,pthread_key_create \
 			-o "$out/core.wbx.tmp" "$out/wbx-entry.o" "$out/chimera_seams.o" "$out/jit-symbols.o" \
 			$(engine_libs "$b") $(mesa_parts build-guest2 guest) \
-			"$mb_cpp/source/guest/cxxglue.c.o" "$mb_cpp/source/guest/emulibc.c.o" $wraps -Wl,--wrap=__mremap \
+			"$mb_cpp/source/guest/cxxglue.c.o" "$mb_cpp/source/guest/emulibc.c.o" $wraps \
 			-L"$sr/lib" -lstdc++ -lm -lgcc -lgcc_eh -lc
+		# the machine's specification must be a symbol the host finds: a C++
+		# const at namespace scope is internal (a local, mangled name), and
+		# then the host runs the core as version 2 without a word
+		spec="$(nm "$out/core.wbx.tmp" | awk '$3 == "__wbx_machine_spec" { print $2 }')"
+		[ "$spec" = R ] || {
+			echo "build-core: core.wbx has no global __wbx_machine_spec" >&2; exit 1; }
 		python3 "$minibox/source/guest/wbx-tp-rewrite.py" "$out/core.wbx.tmp"
 		sh "$minibox/source/guest/check-wbx.sh" "$out/core.wbx.tmp"
 		mv "$out/core.wbx.tmp" "$out/core.wbx"

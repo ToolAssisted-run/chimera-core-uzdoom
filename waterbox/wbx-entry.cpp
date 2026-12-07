@@ -21,7 +21,13 @@ extern "C" {
  * has just got by such a hint (chimera-core-supermodel found it wiping its
  * picture buffer). Version 3's own clock (a clock read advances it a
  * microsecond) reaches nothing of the game: its time is the driver's. */
-__attribute__((visibility("default"))) __attribute__((used)) const unsigned int __wbx_machine_spec = 3;
+/* (declared extern first: a C++ const at namespace scope is otherwise
+ * internal, inside extern "C" braces too, and the host, which finds the
+ * symbol by name, would run the core as version 2 - as it did until
+ * 2026-12-07, when LLVM's hinted mappings landed on musl's blocks and
+ * Reelism 2 crashed at its first change of level; build-core.sh checks) */
+__attribute__((visibility("default"))) extern const unsigned int __wbx_machine_spec;
+__attribute__((used)) const unsigned int __wbx_machine_spec = 3;
 
 ECL_EXPORT const char *GetLoadError(void) { return g_load_error; }
 

@@ -103,6 +103,8 @@ config = {
         {"name": "renderer", "display": "setting.renderer", "type": "enum", "options": ["paletted", "truecolor"],
          "default": "paletted", "description": "setting.renderer.about",
          "optionLabels": {"paletted": "setting.renderer.option.paletted", "truecolor": "setting.renderer.option.truecolor"}},
+        {"name": "opengl", "display": "setting.opengl", "type": "enum", "options": ["llvmpipe", "softpipe"],
+         "default": "llvmpipe", "description": "setting.opengl.about"},
     ],
 }
 

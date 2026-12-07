@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Mon, 7 Dec 2026 07:28:43 +0100
+Subject: [PATCH] chimera: the game does not quit
+
+---
+ src/common/console/c_enginecmds.cpp | 14 ++++++++++++++
+ src/menu/doommenu.cpp               |  6 ++++++
+ 2 files changed, 20 insertions(+)
+
+diff --git a/src/common/console/c_enginecmds.cpp b/src/common/console/c_enginecmds.cpp
+index aff36fa..164da1c 100644
+--- a/src/common/console/c_enginecmds.cpp
++++ b/src/common/console/c_enginecmds.cpp
+@@ -49,6 +49,19 @@
+ extern FILE* Logfile;
+ 
+ void ConsoleEndoom();
++#ifdef CHIMERA_CORE
++// The Chimera core is a machine that runs until its frontend closes it: a
++// program that ended would leave a movie nothing to play. Quitting is refused.
++CCMD (quit)
++{
++	Printf("The game keeps running: it ends when the project is closed.\n");
++}
++
++CCMD (exit)
++{
++	Printf("The game keeps running: it ends when the project is closed.\n");
++}
++#else
+ CCMD (quit)
+ {
+ 	ConsoleEndoom();
+@@ -60,6 +73,7 @@ CCMD (exit)
+ 	ConsoleEndoom();
+ 	throw CExitEvent(0);
+ }
++#endif
+ 
+ CCMD (gameversion)
+ {
+diff --git a/src/menu/doommenu.cpp b/src/menu/doommenu.cpp
+index 5d7606b..8f2cf55 100644
+--- a/src/menu/doommenu.cpp
++++ b/src/menu/doommenu.cpp
+@@ -392,6 +392,12 @@ void System_M_Dim()
+ 
+ static void M_Quit()
+ {
++#ifdef CHIMERA_CORE
++	// the Chimera core does not quit (c_enginecmds.cpp): the menu closes
++	M_ClearMenus();
++	Printf("The game keeps running: it ends when the project is closed.\n");
++	return;
++#endif
+ 	DeleteScreenJob();
+ 	S_StopAllChannels();
+ 	S_StopMusic(true);

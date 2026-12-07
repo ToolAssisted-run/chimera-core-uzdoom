@@ -347,21 +347,3 @@ int __wrap_rand(void)
 	return (int)(g_rand_seed >> 33);
 }
 
-#ifdef CHIMERA_GUEST
-/* musl's realloc of a large block asks the kernel to grow or shrink it
- * (mremap); with miniBox's answers Reelism 2's start crashed in its
- * serializer, under the machine's specification version 3 with
- * MREMAP_MAYMOVE and without it (2026-12-06), and it did not when no block
- * ever grew in place. So no mremap reaches the machine: a growth is refused,
- * and realloc takes a new block and copies; a shrink is told done and the
- * block keeps its pages, which go when it is freed. (A shrink must not be
- * refused: musl's copy then copies the old, larger size into the smaller
- * new block.) */
-void *__wrap___mremap(void *old, size_t oldlen, size_t newlen, int flags, ...)
-{
-	(void)flags;
-	if (newlen <= oldlen) return old;
-	errno = ENOMEM;
-	return MAP_FAILED;
-}
-#endif
