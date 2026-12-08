@@ -132,11 +132,17 @@ KEYS = {
     "Menu": "Escape, X1 Start", "Enter": "Enter", "Up": "Up, X1 DpadUp", "Down": "Down, X1 DpadDown",
     "Left": "Left, X1 DpadLeft", "Right": "Right, X1 DpadRight", "Yes": "Y", "No": "N", "Automap": "Tab, X1 Back", "Pause": "Pause",
 }
+# Chimera gives a stick's Y axis as SDL does: negative when the stick is pushed
+# up (Chimera's source/ui/viewmodel/src/gamepads.cpp). The tic command's
+# forward and look values are positive forward and up, so both Y bindings are
+# negative; X is positive right, as is the command's side value, and the turn
+# value is positive left (Chimera issue 748: before, Y was positive, and up
+# walked back and down looked up). tests/sticks.py checks each direction.
 ANALOG = {
-    "P1 Forward Speed": {"Value": "X1 LeftThumbY Axis", "Mult": 0.4, "Deadzone": 0.1},
+    "P1 Forward Speed": {"Value": "X1 LeftThumbY Axis", "Mult": -0.4, "Deadzone": 0.1},
     "P1 Side Speed": {"Value": "X1 LeftThumbX Axis", "Mult": 0.4, "Deadzone": 0.1},
     "P1 Turn Speed": {"Value": "X1 RightThumbX Axis", "Mult": -0.04, "Deadzone": 0.1},
-    "P1 Look Speed": {"Value": "X1 RightThumbY Axis", "Mult": 0.02, "Deadzone": 0.1},
+    "P1 Look Speed": {"Value": "X1 RightThumbY Axis", "Mult": -0.02, "Deadzone": 0.1},
 }
 keybinds = {
     "_comment": ["The proposal of docs/PLAN.md (owner, 2026-12-06): the left stick moves and strafes, the right stick turns "

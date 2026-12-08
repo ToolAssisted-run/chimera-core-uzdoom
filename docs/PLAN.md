@@ -376,6 +376,58 @@ and each one's Game State at frame 350 and its picture at frame 349 are
 byte for byte those of the same project run on Linux, which are the native
 reference's. Not proved on Windows: the window, sound, Reelism 2.
 
+## The sticks' up and down were the wrong way (2026-12-08, Chimera issue 748)
+
+Chimera issue 748: with a game controller, the left stick pushed up walked
+the player back, and the right stick pushed down looked up. Left and right
+were right on both sticks.
+
+The cause was in the core's default bindings, not in Chimera. Chimera gives
+a stick's up and down as SDL (the library it reads gamepads with) gives
+them: negative when the stick is pushed up, and it always has (Chimera's
+source/ui/viewmodel/src/gamepads.cpp). The tic command's forward and look
+values are the other way: positive walks forward and looks up. The bindings
+multiplied the Y axes by +0.4 (Forward Speed) and +0.02 (Look Speed), so up
+became backward and down became up. Both multipliers are negative now
+(waterbox/gen-declaration.py, default_keybinds.json); left and right, and
+how far a stick pushes, are as before.
+
+What this changes for a movie: nothing already recorded. A movie holds the
+controls' values (Forward Speed -51, Look Speed 655), not where the stick
+was, so a movie made before plays exactly as it did. What changes is the
+value a stick records from now on: up now records +51 instead of -51. A
+person who flipped the axes by hand in Controller Config keeps the
+bindings they chose (Chimera keeps only what differs from the package),
+which are now the package's own.
+
+The test: the core gate's new "sticks" test (waterbox/tests/sticks.py)
+works out each stick direction's values from the package's bindings the way
+Chimera does (a stick up is -10000, down +10000; the binding's dead zone,
+multiplier and the control's range), holds it for ten tics in Freedoom
+MAP01 in the sandbox, and compares the Game State with a run holding
+nothing and a run holding the key for the same direction. Measured on
+jaffanator01:
+
+| direction | before the fix | after | its key |
+|---|---|---|---|
+| left stick up: forward | -32.0 units (backward, into a wall) | 169.4 units | 82.7 units |
+| left stick right: strafe right | 79.7 units | 79.7 units | 79.4 units |
+| right stick right: turn right | 72.0 degrees | 72.0 degrees | 35.2 degrees |
+| right stick down: look down | -36.0 degrees (up) | 36.0 degrees | 24.7 degrees |
+
+Left and right did not change (the same 79.7 units and 72.0 degrees); the
+stick turns and walks farther than the key because its full push is larger
+than the key's speed. With GATE_BREAK=sticks (every analog binding turned
+the other way) all four directions fail. The core gate has eleven tests now
+and all pass (Reelism 2's skipped, its files not given); the frontend gate's
+seven pass on the new package. The same four directions were also played as
+Chimera movies through chimera-run on Doom II MAP01 (DOOM2.WAD, local only):
+forward 252.5 units, strafe right 143.9, turn right 72.0 degrees, look down
+36.0, each the way of its key. Not proved: a real gamepad in Chimera's
+window, and Windows (the reporter's system; the bindings are the same file
+there). The test does Chimera's arithmetic itself rather than calling
+Chimera's code, so a change to Chimera's convention would not be seen by it.
+
 ## Next
 
 1. Windows: the same in Chimera's window, once Qt for Windows is built.

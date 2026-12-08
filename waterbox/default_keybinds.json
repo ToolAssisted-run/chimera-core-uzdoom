@@ -56,7 +56,7 @@
     "UZDoom Controller": {
       "P1 Forward Speed": {
         "Value": "X1 LeftThumbY Axis",
-        "Mult": 0.4,
+        "Mult": -0.4,
         "Deadzone": 0.1
       },
       "P1 Side Speed": {
@@ -71,7 +71,7 @@
       },
       "P1 Look Speed": {
         "Value": "X1 RightThumbY Axis",
-        "Mult": 0.02,
+        "Mult": -0.02,
         "Deadzone": 0.1
       }
     }
