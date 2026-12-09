@@ -91,13 +91,18 @@ static const int k_button_keys[UZ_BUTTON_COUNT] = {
 	DIK_ESCAPE, DIK_RETURN, DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT, DIK_Y, DIK_N, DIK_TAB, DIK_PAUSE,
 };
 
-enum { A_FORWARD, A_SIDE, A_TURN, A_LOOK, A_FLY, A_WEAPON, A_COUNT };
+// Mouse Turn and Mouse Look (chimera#757, owner 2026-12-09) are added to the tic's
+// turn and look, after Turn and Look Speed (or the turn and look buttons): the
+// mouse's own controls, so the stick and the keys keep theirs. Last, so a movie
+// made before they were has its columns where they were.
+enum { A_FORWARD, A_SIDE, A_TURN, A_LOOK, A_FLY, A_WEAPON, A_MOUSE_TURN, A_MOUSE_LOOK, A_COUNT };
 static_assert(A_COUNT == UZ_AXIS_COUNT, "the axis table");
 const char *const uz_axis_names[UZ_AXIS_COUNT] = {
 	"P1 Forward Speed", "P1 Side Speed", "P1 Turn Speed", "P1 Look Speed", "P1 Fly Speed", "P1 Weapon Slot",
+	"P1 Mouse Turn", "P1 Mouse Look",
 };
-static const int k_axis_min[UZ_AXIS_COUNT] = { -128, -128, -32768, -32768, -32768, 0 };
-static const int k_axis_max[UZ_AXIS_COUNT] = { 127, 127, 32767, 32767, 32767, 10 };
+static const int k_axis_min[UZ_AXIS_COUNT] = { -128, -128, -32768, -32768, -32768, 0, -32768, -32768 };
+static const int k_axis_max[UZ_AXIS_COUNT] = { 127, 127, 32767, 32767, 32767, 10, 32767, 32767 };
 
 // ---- the Game State domain: what a tool reads, the same bytes in both builds ----
 
@@ -206,8 +211,10 @@ extern "C" int chimera_ticcmd(int *forward, int *side, int *up, int *yaw, int *p
 	*forward = g.axes[A_FORWARD] ? g.axes[A_FORWARD] : g.dig_forward;
 	*side = g.axes[A_SIDE] ? g.axes[A_SIDE] : g.dig_side;
 	*up = g.axes[A_FLY];
-	*yaw = g.axes[A_TURN] ? g.axes[A_TURN] : g.dig_turn;
-	*pitch = g.axes[A_LOOK] ? g.axes[A_LOOK] : g.dig_look;
+	// the mouse's turn and look added to the stick's (or the buttons'), kept in the command's 16 bits
+	auto sum = [](int a, int b) { const int v = a + b; return v < -32768 ? -32768 : v > 32767 ? 32767 : v; };
+	*yaw = sum(g.axes[A_TURN] ? g.axes[A_TURN] : g.dig_turn, g.axes[A_MOUSE_TURN]);
+	*pitch = sum(g.axes[A_LOOK] ? g.axes[A_LOOK] : g.dig_look, g.axes[A_MOUSE_LOOK]);
 	*buttons = g.tic_buttons;
 	*weapon = g.tic_weapon;
 	*items = g.tic_items;

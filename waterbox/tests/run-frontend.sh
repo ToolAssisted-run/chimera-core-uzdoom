@@ -101,6 +101,30 @@ else
 	fi
 fi
 
+# ---- a movie made before Mouse Turn and Mouse Look (Chimera issue 757) ----
+# Its LogKey has no mouse columns, so every column after the axes sits two
+# places off from where the core now has it. Chimera reads a movie by its
+# LogKey's names, so it plays as it did: the reference's Game State.
+if [ ! -x "$crun" ]; then
+	report "engine:old-movie" SKIP "no chimera-run at $crun"
+else
+	python3 "$here/make-movie.py" "$pkg" "$movie_input" "$frames" "$work/old.movie" --without "P1 Mouse Turn,P1 Mouse Look"
+	if [ -n "${FRONTEND_BREAK:-}" ]; then
+		# read by place instead of by name: the LogKey names the new controls, the lines are the old ones
+		python3 "$here/make-movie.py" "$pkg" "$movie_input" "$frames" "$work/new.movie"
+		{ sed -n 1,2p "$work/new.movie"; sed -n '3,$p' "$work/old.movie"; } > "$work/old.movie.broken"
+		mv "$work/old.movie.broken" "$work/old.movie"
+	fi
+	( cd "$work" && "$crun" --new-project "$work/old.chimeraProject" "$pkg" --file "iwad=$work/freedoom2.wad" \
+		--movie "$work/old.movie" --settings "$settings" > "$work/old-make.log" 2>&1 &&
+	  "$crun" --project "$work/old.chimeraProject" "$pkg" --dump "Game State=$work/old.gs" --meta "$work/old.meta" > "$work/old.log" 2>&1 )
+	if grep -q '^status=OK' "$work/old.meta" 2>/dev/null && cmp -s "$work/native.gs" "$work/old.gs"; then
+		report "engine:old-movie" PASS "a movie whose LogKey has no Mouse Turn or Mouse Look ($(sed -n 2p "$work/old.movie" | tr '|' '\n' | grep -c .) names) plays $frames frames of Freedoom MAP01 to the reference's Game State"
+	else
+		report "engine:old-movie" FAIL "$(grep -m1 detail= "$work/old.meta" 2>/dev/null) the Game State is not the reference's (build/frontend/old-make.log, old.log)"
+	fi
+fi
+
 # ---- Chimera's window ----
 if [ ! -x "$chimera_exe" ] || [ ! -f "$work/walk.chimeraProject" ]; then
 	report "gui" SKIP "Chimera not built, or no project: $chimera_exe"

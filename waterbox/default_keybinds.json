@@ -1,6 +1,7 @@
 {
   "_comment": [
-    "The proposal of docs/PLAN.md (owner, 2026-12-06): the left stick moves and strafes, the right stick turns and looks, the triggers fire, A uses, B jumps, X reloads, Y takes the next weapon, the bumpers choose the item and the right stick's click uses it, the left stick's click runs, Back is the automap and Start the menu; on the keyboard UZDoom's own keys (WASD, the arrows to turn, Ctrl and the mouse to fire, E and Space to use, Shift to run, 1-0 for the weapons, [ and ] for the items, Tab, Escape)."
+    "The proposal of docs/PLAN.md (owner, 2026-12-06): the left stick moves and strafes, the right stick turns and looks, the triggers fire, A uses, B jumps, X reloads, Y takes the next weapon, the bumpers choose the item and the right stick's click uses it, the left stick's click runs, Back is the automap and Start the menu; on the keyboard UZDoom's own keys (WASD, the arrows to turn, Ctrl and the mouse to fire, E and Space to use, Shift to run, 1-0 for the weapons, [ and ] for the items, Tab, Escape).",
+    "The mouse as UZDoom's own (owner, 2026-12-09, chimera#757): its movement turns and looks (Mouse Turn and Mouse Look, at UZDoom's speed) once Chimera captures it, and its wheel takes the next weapon down and the previous one up."
   ],
   "AllTrollers": {
     "UZDoom Controller": {
@@ -21,8 +22,8 @@
       "P1 Turn Right": "Right",
       "P1 Look Up": "PageUp",
       "P1 Look Down": "PageDown",
-      "P1 Next Weapon": "Slash, X1 Y",
-      "P1 Previous Weapon": "Backslash",
+      "P1 Next Weapon": "Slash, X1 Y, WMouse WheelDown",
+      "P1 Previous Weapon": "Backslash, WMouse WheelUp",
       "P1 Next Item": "RightBracket, X1 RightShoulder",
       "P1 Previous Item": "LeftBracket, X1 LeftShoulder",
       "P1 Use Item": "Backspace, X1 RightThumb",
@@ -73,6 +74,16 @@
         "Value": "X1 RightThumbY Axis",
         "Mult": -0.02,
         "Deadzone": 0.1
+      },
+      "P1 Mouse Turn": {
+        "Value": "RMouse X",
+        "Mult": -0.1171875,
+        "Deadzone": 0.0
+      },
+      "P1 Mouse Look": {
+        "Value": "RMouse Y",
+        "Mult": -0.1171875,
+        "Deadzone": 0.0
       }
     }
   }

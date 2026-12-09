@@ -4,7 +4,8 @@
  *
  * Options:
  *   --frames N          frames to run after Init (default 600)
- *   --input FILE        lines "FROM TO MASK [FORWARD SIDE TURN LOOK FLY WEAPON]":
+ *   --input FILE        lines "FROM TO MASK [FORWARD SIDE TURN LOOK FLY WEAPON
+ *                       [MOUSETURN MOUSELOOK]]":
  *                       the buttons (uz_button_names bits, hex) held from
  *                       frame FROM to TO inclusive, and the axes
  *                       (uz_axis_names) if given - the last line that gives
@@ -33,7 +34,7 @@ static inline FILE *uzh_create(const char *path)
 	return fd < 0 ? NULL : fdopen(fd, "wb");
 }
 
-#define UZH_AXES 6
+#define UZH_AXES 8
 struct uzh_range { long from, to; uint64_t mask; int has_axes; int axes[UZH_AXES]; };
 struct uzh_opts
 {
@@ -89,8 +90,8 @@ static inline int uzh_parse(int argc, char **argv, int first, struct uzh_opts *o
 				unsigned long long m;
 				if (line[0] == '#') continue;
 				memset(&r, 0, sizeof r);
-				int n = sscanf(line, "%ld %ld %llx %d %d %d %d %d %d", &r.from, &r.to, &m, &r.axes[0], &r.axes[1],
-				               &r.axes[2], &r.axes[3], &r.axes[4], &r.axes[5]);
+				int n = sscanf(line, "%ld %ld %llx %d %d %d %d %d %d %d %d", &r.from, &r.to, &m, &r.axes[0], &r.axes[1],
+				               &r.axes[2], &r.axes[3], &r.axes[4], &r.axes[5], &r.axes[6], &r.axes[7]);
 				if (n >= 3) { r.mask = m; r.has_axes = n > 3; o->ranges[o->nranges++] = r; }
 			}
 			fclose(f);

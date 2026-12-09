@@ -428,6 +428,82 @@ window, and Windows (the reporter's system; the bindings are the same file
 there). The test does Chimera's arithmetic itself rather than calling
 Chimera's code, so a change to Chimera's convention would not be seen by it.
 
+## The mouse turns and looks, and its wheel changes weapons (user-decided, 2026-12-09, Chimera issue 757)
+
+Chimera issue 757: the mouse did nothing in UZDoom, and pressing the middle
+button (Chimera's Capture Mouse) said "Nothing bound to mouse, not capturing
+cursor". The package bound turning and looking only to a game controller's
+right stick, and Chimera captures the mouse only for a control bound to it.
+Decided by the owner (2026-12-09):
+
+- Two new controls, **Mouse Turn** and **Mouse Look**, after the six axes
+  there were (so a movie's columns stay where they were). The tic's turn is
+  what it would have been without them (Turn Speed, or the turn buttons'
+  speed while Turn Speed is 0) plus Mouse Turn, kept in the command's 16
+  bits; the same for look. The stick and the keys keep their bindings.
+- Bound by default to how far the mouse moves (`RMouse X`, `RMouse Y`) at
+  UZDoom's own speed: Mult -0.1171875, dead zone 0. UZDoom at its defaults
+  turns a pixel of mouse movement into 2 (m_sensitivity_x) x 1 (m_yaw) x 16
+  = 32 of the 65536 a circle has (src/common/engine/d_event.cpp,
+  src/d_main.cpp); Chimera pushes a control all the way at 120 pixels in a
+  frame, so the multiplier is 32 x 120 / 32768. Right turns right and down
+  looks down, as in UZDoom. At 120 pixels in a frame (3840, 21 degrees) a
+  frame's movement goes no further, Chimera's limit for every core.
+- The wheel, which Chimera can now bind (`WMouse WheelUp`, `WMouse
+  WheelDown`, a notch a press of one frame): down takes the next weapon and
+  up the previous one, as UZDoom's own bindings do (mwheeldown weapnext,
+  mwheelup weapprev in wadsrc/static/engine/commonbinds.txt). Needs a Chimera
+  with the wheel; an older one never sends those names, and its contract
+  tests refuse them.
+
+Not like UZDoom's mouse: UZDoom scales a mouse turn by the weapon's
+FOVScale and LookScale (a zoomed weapon turns slower); the tic command here
+is written as it is, as Turn Speed always was.
+
+The tests, measured on jaffanator01 (software GL, no real card):
+
+- The core gate's new "mouse" test (waterbox/tests/mouse.py) works out the
+  controls' values the way Chimera does for the mouse moved 10 pixels a
+  frame (how far it moved, the binding's dead zone, multiplier and the
+  control's range: -320 a frame), holds it for ten tics of Freedoom MAP01
+  in the sandbox, and compares the Game State with a run holding nothing.
+  Moved right, the player turns 17.578 degrees right; moved down, it looks
+  17.578 degrees down; both are what UZDoom's own mouse turns for 100
+  pixels (3200 of 65536). The mouse and the right stick held together turn
+  89.594 degrees, the two runs' 72.016 and 17.578 added. With
+  GATE_BREAK=mouse (the mouse's bindings turned the other way) the first
+  two fail (-17.578 degrees each); the third still passes, as it should,
+  since it checks that the two add up whichever way the mouse goes.
+- The frontend gate's new "engine:old-movie" test plays, through
+  chimera-run, a movie whose LogKey (the movie's list of its columns) has
+  no Mouse Turn or Mouse Look: 53 names, so every button's column sits two
+  places before where the core now has it. Chimera reads a movie's lines by
+  the LogKey's names, so the 350 frames play to the native reference's
+  Game State. With FRONTEND_BREAK=1 the movie's LogKey names the new
+  controls but its lines are the old ones, and the test fails.
+- A project made before, in Chimera's window with the published nightly
+  package (99756a9), the mouse bound by hand to Turn Speed and Look Speed
+  and moved as below: 420 frames, its movie with no mouse columns. Played by
+  chimera-run on the nightly, on this core before the change (8cdbc5c) and
+  on this one, it reached the same Game State on all three (the player
+  turned 86.13 degrees right and looked 21.09 degrees down).
+- In Chimera's window under Xvfb (an X server with no screen), with this
+  package and its default bindings: the middle button over the picture
+  captured the mouse, the mouse moved 490 pixels right and 120 down through
+  the X server's test extension, and the movie recorded Mouse Turn adding
+  to -15680 and Mouse Look to -3840 (32 a pixel, as UZDoom): the player
+  turned 86.13 degrees right and looked 21.09 degrees down. The wheel
+  turned three notches down pressed Next Weapon on three frames (193, 196,
+  199), each alone. chimera-run replaying the saved project reached the
+  same Game State as the window.
+- The core gate passes whole: 11 tests pass, the new one among them, and
+  Reelism 2's is skipped (its files not given). The frontend gate's 8 pass,
+  the new one among them, with Chimera's commit 149cf78f (the wheel
+  bindable); before it, Chimera's contract tests refuse the wheel's names.
+
+Not proved: a real mouse, Windows and macOS; a real graphics card; a
+zoomed weapon (see above); Doom II itself (only Freedoom was played).
+
 ## Next
 
 1. Windows: the same in Chimera's window, once Qt for Windows is built.

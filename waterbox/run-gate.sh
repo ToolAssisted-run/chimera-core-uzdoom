@@ -11,6 +11,7 @@
 # (Chimera's docs/gates.md): the run a leg compares against gets the input one
 # frame late, the sound check a silent recording, the controls check the idle
 # run twice, the sticks check every analog binding turned the other way, the
+# mouse check the mouse's bindings turned the other way, the
 # refusals (and the OpenGL leg's) a project that has what they
 # refuse.
 set -u
@@ -105,6 +106,24 @@ if python3 "$here/tests/sticks.py" check "$sticks" > "$sticks/check.txt" 2>&1; t
 	report "sticks" PASS "$(tr '\n' ';' < "$sticks/check.txt")"
 else
 	report "sticks" FAIL "$(grep -v '^ok' "$sticks/check.txt" | tr '\n' ';')"
+fi
+
+# ---- the mouse turns and looks as UZDoom's own (Chimera issue 757) ----
+# The mouse moved, turned into Mouse Turn and Mouse Look as Chimera does with
+# the package's default bindings (tests/mouse.py), against UZDoom's own mouse
+# at its defaults, and added to what the right stick turns.
+mouse="$work/mouse"
+mkdir -p "$mouse"
+python3 "$here/tests/mouse.py" inputs "$here/default_keybinds.json" "$here/waterbox.config" "$mouse" \
+	$(broken mouse && echo --flip)
+for i in "$mouse"/*.txt; do
+	"$rw" "$wbx" "$work/fd2" --frames 120 --input "$i" --digest-every 120 --dump-state "${i%.txt}.gs" > "${i%.txt}.log" 2>&1 &
+done
+wait
+if python3 "$here/tests/mouse.py" check "$mouse" > "$mouse/check.txt" 2>&1; then
+	report "mouse" PASS "$(tr '\n' ';' < "$mouse/check.txt")"
+else
+	report "mouse" FAIL "$(grep -v '^ok' "$mouse/check.txt" | tr '\n' ';')"
 fi
 
 # ---- savestates ----

@@ -12,7 +12,7 @@ extern "C" {
 /* The controls, in waterbox.config's order: buttons (FrameAdvance's packed
  * mask and SetButton), then axes (SetAxis). */
 #define UZ_BUTTON_COUNT 47
-#define UZ_AXIS_COUNT 6
+#define UZ_AXIS_COUNT 8
 extern const char *const uz_button_names[UZ_BUTTON_COUNT];
 extern const char *const uz_axis_names[UZ_AXIS_COUNT];
 

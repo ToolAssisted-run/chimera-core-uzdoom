@@ -40,7 +40,7 @@ MNEMONICS = {
     "Automap": "m", "Pause": "p",
 }
 HEADERS = {"P1 Forward Speed": "Fwd", "P1 Side Speed": "Side", "P1 Turn Speed": "Turn", "P1 Look Speed": "Look",
-           "P1 Fly Speed": "Fly", "P1 Weapon Slot": "Wpn"}
+           "P1 Fly Speed": "Fly", "P1 Weapon Slot": "Wpn", "P1 Mouse Turn": "MTurn", "P1 Mouse Look": "MLook"}
 for b in buttons:
     assert b.replace("P1 ", "", 1) in MNEMONICS, b
 player = [b for b in buttons if b.startswith("P1 ")] + axes_names
@@ -79,7 +79,8 @@ config = {
                     "movement button counts only while its axis is 0, at the speed UZDoom's keys give, doubled by Run), "
                     "the first thirteen buttons its bits; the weapon and inventory controls UZDoom's own commands, sent "
                     "on the frame they are pressed (the Weapon Slot axis on the frame it changes to a slot, 10 being "
-                    "slot 0); the console's controls are the menu's keys.",
+                    "slot 0); the console's controls are the menu's keys. Mouse Turn and Mouse Look (owner, 2026-12-09) are "
+                    "added to the turn and look the tic would have without them.",
         "buttons": buttons,
         "axes": [{"name": n, "min": mins[i], "max": maxs[i], "neutral": 0, "header": HEADERS[n]} for i, n in enumerate(axes_names)],
         "mnemonics": MNEMONICS,
@@ -124,7 +125,7 @@ KEYS = {
     "P1 Turn 180": "X",
     "P1 Forward": "W, Up", "P1 Backward": "S, Down", "P1 Strafe Left": "A", "P1 Strafe Right": "D",
     "P1 Turn Left": "Left", "P1 Turn Right": "Right", "P1 Look Up": "PageUp", "P1 Look Down": "PageDown",
-    "P1 Next Weapon": "Slash, X1 Y", "P1 Previous Weapon": "Backslash",
+    "P1 Next Weapon": "Slash, X1 Y, WMouse WheelDown", "P1 Previous Weapon": "Backslash, WMouse WheelUp",
     "P1 Next Item": "RightBracket, X1 RightShoulder", "P1 Previous Item": "LeftBracket, X1 LeftShoulder",
     "P1 Use Item": "Backspace, X1 RightThumb", "P1 Drop Item": "Delete",
     "P1 Slot 1": "Number1", "P1 Slot 2": "Number2", "P1 Slot 3": "Number3", "P1 Slot 4": "Number4", "P1 Slot 5": "Number5",
@@ -143,13 +144,23 @@ ANALOG = {
     "P1 Side Speed": {"Value": "X1 LeftThumbX Axis", "Mult": 0.4, "Deadzone": 0.1},
     "P1 Turn Speed": {"Value": "X1 RightThumbX Axis", "Mult": -0.04, "Deadzone": 0.1},
     "P1 Look Speed": {"Value": "X1 RightThumbY Axis", "Mult": -0.02, "Deadzone": 0.1},
+    # UZDoom's own mouse (chimera#757, owner 2026-12-09): at its defaults (m_sensitivity_x and _y 2, m_yaw and
+    # m_pitch 1, times 16: d_event.cpp, d_main.cpp) a pixel turns or looks 32 of the 65536 a circle has. Chimera
+    # pushes a control all the way at 120 pixels in a frame (at its mouse sensitivity of 100%), so the multiplier
+    # is 32 * 120 / 32768; negative, as right turns the command's way down and down looks its way down.
+    # tests/mouse.py checks it.
+    "P1 Mouse Turn": {"Value": "RMouse X", "Mult": -0.1171875, "Deadzone": 0.0},
+    "P1 Mouse Look": {"Value": "RMouse Y", "Mult": -0.1171875, "Deadzone": 0.0},
 }
 keybinds = {
     "_comment": ["The proposal of docs/PLAN.md (owner, 2026-12-06): the left stick moves and strafes, the right stick turns "
                  "and looks, the triggers fire, A uses, B jumps, X reloads, Y takes the next weapon, the bumpers choose the "
                  "item and the right stick's click uses it, the left stick's click runs, Back is the automap and Start the "
                  "menu; on the keyboard UZDoom's own keys (WASD, the arrows to turn, Ctrl and the mouse to fire, E and Space "
-                 "to use, Shift to run, 1-0 for the weapons, [ and ] for the items, Tab, Escape)."],
+                 "to use, Shift to run, 1-0 for the weapons, [ and ] for the items, Tab, Escape).",
+                 "The mouse as UZDoom's own (owner, 2026-12-09, chimera#757): its movement turns and looks (Mouse Turn and "
+                 "Mouse Look, at UZDoom's speed) once Chimera captures it, and its wheel takes the next weapon down and the "
+                 "previous one up."],
     "AllTrollers": {"UZDoom Controller": {b: KEYS[b] for b in buttons if b in KEYS}},
     "AllTrollersAutoFire": {"UZDoom Controller": {}},
     "AllTrollersAnalog": {"UZDoom Controller": ANALOG},
