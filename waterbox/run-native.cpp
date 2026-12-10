@@ -15,6 +15,7 @@
 
 #include "harness.h"
 #include "uzdoom-driver.h"
+#include "platform/chimera_uzdoom.h"
 
 /* UZ_PROFILE=<file>: a sampling profile of the frames (not Init), the
  * instruction pointer every millisecond of CPU time, written as hex
@@ -89,6 +90,9 @@ int main(int argc, char **argv)
 	double t2 = uzh_now();
 	if (prof) profile_stop(prof);
 	if (o.state_path) uzh_write_file(o.state_path, uzdrv_domain_ptr(0), (size_t)uzdrv_domain_size(0));
+	if (o.savedata_dir)
+		for (int i = 0, n = chimera_saves_count(); i < n; i++)
+			uzh_write_savedata(o.savedata_dir, chimera_saves_name(i), chimera_saves_data(i), chimera_saves_size(i));
 	printf("frames %ld in %.3f s: %.1f frames/s\n", o.frames, t2 - tf, o.frames / (t2 - tf));
 	/* no static destructors: the engine is not shut down, as in the sandbox */
 	fflush(stdout);

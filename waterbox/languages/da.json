@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom stoppede, mens det startede: %1",
 		"error.no_iwad": "Projektet har intet IWAD: læg spillets hoveddatafil i pladsen Spil (IWAD).",
 		"error.no_memory": "Der var ingen hukommelse til motorens stak.",
+		"error.not_a_save": "%1 er ikke et gemt spil fra UZDoom (.zds).",
+		"error.save_no_memory": "Der var ingen hukommelse til det gemte spil %1.",
 		"error.setting_range": "Indstillingen %1 er %2. Den går fra %3 til %4.",
 		"error.setting_value": "Indstillingen %1 er %2, som ikke er et af dens valg.",
 		"setting.compatibility": "Kompatibilitet",
@@ -38,6 +40,8 @@
 		"slot.files": "Mods og tilføjelser",
 		"slot.files.help": "De filer UZDoom indlæser efter IWAD'et, i denne rækkefølge: mods og baner (.pk3, .wad, .pk7, .zip) og DeHackEd-rettelser (.deh, .bex).",
 		"slot.iwad": "Spil (IWAD)",
-		"slot.iwad.help": "Spillets hoveddatafil, dets IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD eller en anden, UZDoom spiller. Kernen indeholder intet spil."
+		"slot.iwad.help": "Spillets hoveddatafil, dets IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD eller en anden, UZDoom spiller. Kernen indeholder intet spil.",
+		"slot.savedata": "Gemte spil",
+		"slot.savedata.help": "Gemte spil fra UZDoom (.zds), eller den zip, Eksportér savedata skriver. De er i menuen Indlæs spil fra starten. Et gemt spil indlæses med det spil og de mods, det blev lavet med."
 	}
 }

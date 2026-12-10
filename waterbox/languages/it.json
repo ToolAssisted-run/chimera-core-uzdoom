@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom si è fermato durante l'avvio: %1",
 		"error.no_iwad": "Il progetto non ha un IWAD: metti il file di dati principale del gioco nello slot Gioco (IWAD).",
 		"error.no_memory": "Non c'era memoria per lo stack del motore.",
+		"error.not_a_save": "%1 non è una partita salvata di UZDoom (.zds).",
+		"error.save_no_memory": "Non c'era memoria per la partita salvata %1.",
 		"error.setting_range": "L'impostazione %1 vale %2. Va da %3 a %4.",
 		"error.setting_value": "L'impostazione %1 vale %2, che non è tra le sue scelte.",
 		"setting.compatibility": "Compatibilità",
@@ -38,6 +40,8 @@
 		"slot.files": "Mod ed estensioni",
 		"slot.files.help": "I file che UZDoom carica dopo l'IWAD, in questo ordine: mod e mappe (.pk3, .wad, .pk7, .zip) e patch DeHackEd (.deh, .bex).",
 		"slot.iwad": "Gioco (IWAD)",
-		"slot.iwad.help": "Il file di dati principale del gioco, il suo IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD o un altro che UZDoom gioca. Il core non include alcun gioco."
+		"slot.iwad.help": "Il file di dati principale del gioco, il suo IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD o un altro che UZDoom gioca. Il core non include alcun gioco.",
+		"slot.savedata": "Partite salvate",
+		"slot.savedata.help": "Le partite salvate di UZDoom (.zds), o lo zip che scrive Esporta dati di salvataggio. Sono nel menu Carica partita fin dall'inizio. Una partita salvata si carica con il gioco e i mod con cui è stata fatta."
 	}
 }

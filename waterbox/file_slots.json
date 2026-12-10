@@ -31,6 +31,16 @@
         "bex"
       ],
       "help": "slot.files.help"
+    },
+    {
+      "id": "savedata",
+      "title": "slot.savedata",
+      "min": 0,
+      "max": -1,
+      "formats": [
+        "zds"
+      ],
+      "help": "slot.savedata.help"
     }
   ]
 }

@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom stopped while it started: %1",
 		"error.no_iwad": "The project has no IWAD: put the game's main data file in the Game (IWAD) slot.",
 		"error.no_memory": "There was no memory for the engine's stack.",
+		"error.not_a_save": "%1 is not a UZDoom saved game (.zds).",
+		"error.save_no_memory": "There was no memory for the saved game %1.",
 		"error.setting_range": "The setting %1 is %2. It goes from %3 to %4.",
 		"error.setting_value": "The setting %1 is %2, which is not one of its choices.",
 		"setting.compatibility": "Compatibility",
@@ -38,6 +40,8 @@
 		"slot.files": "Mods and add-ons",
 		"slot.files.help": "The files UZDoom loads after the IWAD, in this order: mods and maps (.pk3, .wad, .pk7, .zip) and DeHackEd patches (.deh, .bex).",
 		"slot.iwad": "Game (IWAD)",
-		"slot.iwad.help": "The game's main data file, its IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD or another UZDoom plays. The core ships no game."
+		"slot.iwad.help": "The game's main data file, its IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD or another UZDoom plays. The core ships no game.",
+		"slot.savedata": "Saved games",
+		"slot.savedata.help": "UZDoom's saved games (.zds), or the zip Export Save Data writes. They are in the Load Game menu from the start. A saved game loads with the game and mods it was made with."
 	}
 }

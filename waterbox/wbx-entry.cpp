@@ -5,6 +5,13 @@
 #include <emulibc.h>
 
 #include "uzdoom-driver.h"
+#include "platform/chimera_uzdoom.h"
+
+/* this core's windows in Chimera's Game menu: miniBox's ready-made Export
+ * Save Data, built on the exports below (Chimera has no tool of its own for a
+ * core, Chimera issue 610) */
+#define WBX_WINDOWS_IMPLEMENTATION
+#include <waterbox_windows.h>
 
 static char g_load_error[1024];
 /* Turbo: the picture is not read, but the engine draws every frame all the
@@ -75,6 +82,13 @@ ECL_EXPORT int GetVsyncDenominator(void) { return 1; }
 ECL_EXPORT int InputWasRead(void) { return uzdrv_input_was_read(); }
 ECL_EXPORT uint64_t GetCycleCount(void) { return uzdrv_frames(); }
 ECL_EXPORT int GetGameTic(void) { return uzdrv_gametic(); }
+
+/* Export Save Data (Chimera issue 790): the saved games the game wrote, each
+ * under its own name, which the project's Saved games slot takes back */
+ECL_EXPORT int32_t GetSaveDataFileCount(void) { return chimera_saves_count(); }
+ECL_EXPORT const char *GetSaveDataFileName(int32_t i) { return chimera_saves_name(i); }
+ECL_EXPORT int64_t GetSaveDataFileSize(int32_t i) { return chimera_saves_size(i); }
+ECL_EXPORT const uint8_t *GetSaveDataFileBuffer(int32_t i) { return chimera_saves_data(i); }
 
 ECL_EXPORT int GetMemoryDomainCount(void) { return uzdrv_domain_count(); }
 ECL_EXPORT const char *GetMemoryDomainName(int i) { return uzdrv_domain_name(i); }

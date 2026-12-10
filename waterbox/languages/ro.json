@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom s-a oprit în timp ce pornea: %1",
 		"error.no_iwad": "Proiectul nu are IWAD: puneți fișierul principal de date al jocului în locul Joc (IWAD).",
 		"error.no_memory": "Nu a fost memorie pentru stiva motorului.",
+		"error.not_a_save": "%1 nu este un joc salvat UZDoom (.zds).",
+		"error.save_no_memory": "Nu a fost memorie pentru jocul salvat %1.",
 		"error.setting_range": "Setarea %1 este %2. Merge de la %3 la %4.",
 		"error.setting_value": "Setarea %1 este %2, care nu este una dintre opțiunile ei.",
 		"setting.compatibility": "Compatibilitate",
@@ -38,6 +40,8 @@
 		"slot.files": "Moduri și suplimente",
 		"slot.files.help": "Fișierele pe care UZDoom le încarcă după IWAD, în această ordine: moduri și hărți (.pk3, .wad, .pk7, .zip) și patch-uri DeHackEd (.deh, .bex).",
 		"slot.iwad": "Joc (IWAD)",
-		"slot.iwad.help": "Fișierul principal de date al jocului, IWAD-ul său: freedoom2.wad, DOOM2.WAD, HERETIC.WAD sau altul pe care îl rulează UZDoom. Nucleul nu conține niciun joc."
+		"slot.iwad.help": "Fișierul principal de date al jocului, IWAD-ul său: freedoom2.wad, DOOM2.WAD, HERETIC.WAD sau altul pe care îl rulează UZDoom. Nucleul nu conține niciun joc.",
+		"slot.savedata": "Jocuri salvate",
+		"slot.savedata.help": "Jocurile salvate ale UZDoom (.zds) sau zip-ul pe care îl scrie Exportă datele de salvare. Sunt în meniul Încarcă jocul de la început. Un joc salvat se încarcă cu jocul și modurile cu care a fost făcut."
 	}
 }

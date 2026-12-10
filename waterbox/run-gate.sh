@@ -13,7 +13,8 @@
 # run twice, the sticks check every analog binding turned the other way, the
 # mouse check the mouse's bindings turned the other way, the
 # refusals (and the OpenGL leg's) a project that has what they
-# refuse.
+# refuse, the saved games test a run given the save that never loads it, and
+# its refusal a real saved game.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
@@ -179,6 +180,52 @@ if [ "$(digests "$work/soft.native.log" | wc -l)" -eq 4 ] && [ "$(digests "$work
 	report "opengl" PASS "softpipe: native=sandbox for 140 frames of Freedoom MAP01 ($(grep -o '[0-9.]* frames/s' "$work/soft.wbx.log")); a driver it does not know is refused"
 else
 	report "opengl" FAIL "$(diff <(digests "$work/soft.native.log") <(digests "$work/soft.wbx.log") | head -2 | tr '\n' ' ') $(grep -h loadError "$work/badgl.log")"
+fi
+
+# ---- saved games: Export Save Data and the Saved games slot (Chimera issue 790) ----
+# A game saved from the menu (tests/save.txt) is what the export holds, the same
+# bytes native and sandboxed; given back in the Saved games slot of another
+# run, the export holds it again byte for byte, and Load Game in the menu
+# (tests/load.txt) puts the player where it was saved, which is not where a
+# run with no save starts.
+sd="$work/savedata"
+mkdir -p "$sd/native" "$sd/wbx" "$sd/back.out"
+"$rn" "$work/fd2" --frames 300 --input "$here/tests/save.txt" --digest-every 300 --dump-state "$sd/saved.native.gs" \
+	--savedata-out "$sd/native" > "$sd/save.native.log" 2>&1
+"$rw" "$wbx" "$work/fd2" --frames 300 --input "$here/tests/save.txt" --digest-every 300 --dump-state "$sd/saved.gs" \
+	--savedata-out "$sd/wbx" > "$sd/save.wbx.log" 2>&1
+save="$(ls "$sd/wbx" | grep -m1 '^save.*\.zds$' || true)"
+if [ -n "$save" ]; then
+	mkwork back "$fd2" '{"startMap": "MAP01", "skill": "4"}'
+	ln -sf "$sd/wbx/$save" "$work/back/$save"
+	printf '{"iwad": ["%s"], "files": [], "savedata": ["%s"]}' "$(basename "$fd2")" "$save" > "$work/back/slots"
+	"$rw" "$wbx" "$work/back" --frames 120 --input "$(broken savedata && echo /dev/null || echo "$here/tests/load.txt")" \
+		--digest-every 120 --dump-state "$sd/loaded.gs" --savedata-out "$sd/back.out" > "$sd/load.wbx.log" 2>&1
+	"$rw" "$wbx" "$work/fd2" --frames 120 --digest-every 120 --dump-state "$sd/fresh.gs" > "$sd/fresh.log" 2>&1
+fi
+where() { python3 -c "
+import struct, sys
+d = open(sys.argv[1], 'rb').read()
+print('%.3f %.3f %.3f %.3f %d' % (struct.unpack_from('<3d', d, 16) + (struct.unpack_from('<d', d, 64)[0], struct.unpack_from('<i', d, 12)[0])))" "$1" 2>/dev/null; }
+if [ -z "$save" ]; then
+	report "savedata" FAIL "the menu's save made no .zds: $(grep '^savedata' "$sd/save.wbx.log" | tr '\n' ' ') (build/gate/savedata)"
+elif ! cmp -s "$sd/native/$save" "$sd/wbx/$save"; then
+	report "savedata" FAIL "native and sandbox exported different $save"
+elif ! cmp -s "$sd/wbx/$save" "$sd/back.out/$save"; then
+	report "savedata" FAIL "the save given back is not exported back as it was given ($(grep '^savedata\|loadError' "$sd/load.wbx.log" | tr '\n' ' '))"
+elif [ "$(where "$sd/loaded.gs")" != "$(where "$sd/saved.gs")" ] || [ "$(where "$sd/fresh.gs")" = "$(where "$sd/saved.gs")" ]; then
+	report "savedata" FAIL "after Load Game the player is at $(where "$sd/loaded.gs"), saved at $(where "$sd/saved.gs"), a fresh start at $(where "$sd/fresh.gs")"
+else
+	report "savedata" PASS "a game saved from the menu is exported as $save ($(wc -c < "$sd/wbx/$save") bytes, native=sandbox); given back in the Saved games slot it is exported again as given, and Load Game puts the player where it was saved ($(where "$sd/saved.gs"), x y z angle health), not at the start ($(where "$sd/fresh.gs"))"
+fi
+mkwork badsave "$fd2" '{}'
+if broken savedata; then cp "$sd/wbx/$save" "$work/badsave/bad.zds" 2>/dev/null; else printf 'not a saved game' > "$work/badsave/bad.zds"; fi
+printf '{"iwad": ["%s"], "files": [], "savedata": ["bad.zds"]}' "$(basename "$fd2")" > "$work/badsave/slots"
+"$rw" "$wbx" "$work/badsave" --frames 1 > "$work/badsave.log" 2>&1
+if grep -q "^loadError=error.not_a_save.bad.zds$" "$work/badsave.log"; then
+	report "savedata:refusal" PASS "a file in the Saved games slot that is not a saved game is refused with its text's key"
+else
+	report "savedata:refusal" FAIL "$(grep -h 'loadError\|frames' "$work/badsave.log" | head -2 | tr '\n' ' ')"
 fi
 
 # ---- refusals ----

@@ -125,6 +125,49 @@ else
 	fi
 fi
 
+# ---- saved games through Chimera (Chimera issue 790) ----
+# A movie that saves the game from the menu, played by chimera-run with
+# --export-savedata: Chimera's engine exports the save, the native reference's
+# bytes. That save zipped as the core's Export Save Data window writes it (one
+# stored file under its own name) and given to a new project's Saved games
+# slot, which Chimera opens: the project's export holds it again, and a movie
+# loading it from the menu puts the player where the reference saved it.
+if [ ! -x "$crun" ]; then
+	report "engine:savedata" SKIP "no chimera-run at $crun"
+else
+	sd="$work/savedata"
+	mkdir -p "$sd/native" "$sd/out1" "$sd/out2"
+	"$rn" "$work/native" --frames 300 --input "$here/save.txt" --digest-every 300 --dump-state "$sd/saved.gs" \
+		--savedata-out "$sd/native" > "$sd/native.log" 2>&1
+	python3 "$here/make-movie.py" "$pkg" "$here/save.txt" 300 "$sd/save.movie"
+	python3 "$here/make-movie.py" "$pkg" "$([ -n "${FRONTEND_BREAK:-}" ] && echo /dev/null || echo "$here/load.txt")" 120 "$sd/load.movie"
+	( cd "$work" && "$crun" --new-project "$sd/save.chimeraProject" "$pkg" --file "iwad=$work/freedoom2.wad" \
+		--movie "$sd/save.movie" --settings "$settings" > "$sd/save-make.log" 2>&1 &&
+	  "$crun" --project "$sd/save.chimeraProject" "$pkg" --files "$work" --export-savedata "$sd/out1" --meta "$sd/save.meta" > "$sd/save.log" 2>&1 )
+	save="$(ls "$sd/native" 2>/dev/null | grep -m1 '^save.*\.zds$' || true)"
+	if [ -n "$save" ] && cmp -s "$sd/native/$save" "$sd/out1/$save"; then
+		python3 -c "import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_STORED); z.write(sys.argv[2], sys.argv[3]); z.close()" \
+			"$sd/saves.zip" "$sd/out1/$save" "$save"
+		( cd "$work" && "$crun" --new-project "$sd/load.chimeraProject" "$pkg" --file "iwad=$work/freedoom2.wad" \
+			--file "savedata=$sd/saves.zip" --movie "$sd/load.movie" --settings "$settings" > "$sd/load-make.log" 2>&1 &&
+		  "$crun" --project "$sd/load.chimeraProject" "$pkg" --files "$work" --export-savedata "$sd/out2" --dump "Game State=$sd/loaded.gs" \
+			--meta "$sd/load.meta" > "$sd/load.log" 2>&1 )
+	fi
+	where() { python3 -c "
+import struct, sys
+d = open(sys.argv[1], 'rb').read()
+print('%.3f %.3f %.3f %.3f %d' % (struct.unpack_from('<3d', d, 16) + (struct.unpack_from('<d', d, 64)[0], struct.unpack_from('<i', d, 12)[0])))" "$1" 2>/dev/null; }
+	if [ -z "$save" ] || ! cmp -s "$sd/native/$save" "$sd/out1/$save"; then
+		report "engine:savedata" FAIL "the export of the saving movie is not the reference's ${save:-(no save)} (build/frontend/savedata/save.log)"
+	elif ! grep -q '^status=OK' "$sd/load.meta" 2>/dev/null || ! cmp -s "$sd/out1/$save" "$sd/out2/$save"; then
+		report "engine:savedata" FAIL "the project given the zip did not export the save again ($(grep -m1 detail= "$sd/load.meta" 2>/dev/null))"
+	elif [ "$(where "$sd/loaded.gs")" != "$(where "$sd/saved.gs")" ]; then
+		report "engine:savedata" FAIL "after Load Game the player is at $(where "$sd/loaded.gs"), the reference saved at $(where "$sd/saved.gs")"
+	else
+		report "engine:savedata" PASS "chimera-run exported $save, the reference's bytes; zipped and given to a project's Saved games slot, it is exported again as given, and Load Game puts the player where it was saved ($(where "$sd/saved.gs"))"
+	fi
+fi
+
 # ---- Chimera's window ----
 if [ ! -x "$chimera_exe" ] || [ ! -f "$work/walk.chimeraProject" ]; then
 	report "gui" SKIP "Chimera not built, or no project: $chimera_exe"

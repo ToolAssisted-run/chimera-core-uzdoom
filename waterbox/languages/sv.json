@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom stannade medan det startade: %1",
 		"error.no_iwad": "Projektet har ingen IWAD: lägg spelets huvuddatafil i platsen Spel (IWAD).",
 		"error.no_memory": "Det fanns inget minne för motorns stack.",
+		"error.not_a_save": "%1 är inte ett sparat spel från UZDoom (.zds).",
+		"error.save_no_memory": "Det fanns inget minne för det sparade spelet %1.",
 		"error.setting_range": "Inställningen %1 är %2. Den går från %3 till %4.",
 		"error.setting_value": "Inställningen %1 är %2, som inte är ett av dess val.",
 		"setting.compatibility": "Kompatibilitet",
@@ -38,6 +40,8 @@
 		"slot.files": "Moddar och tillägg",
 		"slot.files.help": "Filerna UZDoom läser in efter IWAD-filen, i denna ordning: moddar och banor (.pk3, .wad, .pk7, .zip) och DeHackEd-patchar (.deh, .bex).",
 		"slot.iwad": "Spel (IWAD)",
-		"slot.iwad.help": "Spelets huvuddatafil, dess IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD eller en annan som UZDoom spelar. Kärnan innehåller inget spel."
+		"slot.iwad.help": "Spelets huvuddatafil, dess IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD eller en annan som UZDoom spelar. Kärnan innehåller inget spel.",
+		"slot.savedata": "Sparade spel",
+		"slot.savedata.help": "Sparade spel från UZDoom (.zds), eller zip-filen som Exportera spardata skriver. De finns i menyn Ladda spel från början. Ett sparat spel laddas med spelet och moddarna det gjordes med."
 	}
 }

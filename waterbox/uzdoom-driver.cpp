@@ -38,6 +38,8 @@
 #include "d_player.h"
 #include "g_levellocals.h"
 #include "actor.h"
+#include "savegamemanager.h"
+#include "doommenu.h"
 extern FArgs *Args;
 int GameMain();
 extern int gametic;
@@ -306,6 +308,49 @@ static int build_args(char *err, int errsz)
 	return 1;
 }
 
+/* The project's Saved games slot (Chimera issue 790): each file, a saved game
+ * Export Save Data wrote (or one of UZDoom's own .zds saves), becomes a file
+ * of the machine's own in the game's save folder, as if the game had written
+ * it, before the seal: in the sealed baseline, listed by Load Game, and in no
+ * savestate until the game changes it. The engine is past its startup here,
+ * so the folder (G_GetSavegamesFolder, the IWAD's) is known. A file that is
+ * not a saved game is refused: a project's progress silently ignored is worse
+ * than one that does not start. */
+static int seed_saves(char *err, int errsz)
+{
+	const int n = chimera_slot_count("savedata");
+	char name[512];
+	for (int i = 0; i < n; i++)
+	{
+		if (!chimera_slot_name("savedata", i, name, sizeof name)) continue;
+		const char *base = strrchr(name, '/');
+		base = base ? base + 1 : name;
+		std::vector<unsigned char> bytes;
+		FILE *f = fopen(name, "rb");
+		if (f)
+		{
+			unsigned char buf[65536];
+			size_t got;
+			while ((got = fread(buf, 1, sizeof buf, f)) > 0) bytes.insert(bytes.end(), buf, buf + got);
+			fclose(f);
+		}
+		// a .zds is a zip: "PK\3\4" first
+		if (!ends_with(base, ".zds") || bytes.size() < 4 || memcmp(bytes.data(), "PK\x03\x04", 4) != 0)
+		{
+			snprintf(err, errsz, "error.not_a_save\x1f%s", name);
+			return 0;
+		}
+		if (!chimera_memfile_put(G_BuildSaveName(base).GetChars(), bytes.data(), bytes.size()))
+		{
+			snprintf(err, errsz, "error.save_no_memory\x1f%s", name);
+			return 0;
+		}
+	}
+	// the load menu lists the folder anew
+	if (n > 0) savegameManager.ClearSaveGames();
+	return 1;
+}
+
 extern "C" int uzdrv_init(char *err, int errsz)
 {
 	g.tic_weapon = -1;
@@ -323,7 +368,7 @@ extern "C" int uzdrv_init(char *err, int errsz)
 		snprintf(err, errsz, "error.engine_stopped\x1f%s", g.error);
 		return 0;
 	}
-	return 1;
+	return seed_saves(err, errsz);
 }
 
 extern "C" void uzdrv_set_button(int index, int down)

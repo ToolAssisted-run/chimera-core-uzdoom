@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom が起動中に停止しました: %1",
 		"error.no_iwad": "プロジェクトに IWAD がありません: ゲームのメインデータファイルを「ゲーム (IWAD)」スロットに入れてください。",
 		"error.no_memory": "エンジンのスタック用のメモリがありませんでした。",
+		"error.not_a_save": "%1 は UZDoom のセーブデータ (.zds) ではありません。",
+		"error.save_no_memory": "セーブデータ %1 用のメモリがありませんでした。",
 		"error.setting_range": "設定 %1 は %2 です。範囲は %3 から %4 です。",
 		"error.setting_value": "設定 %1 は %2 ですが、これは選択肢にありません。",
 		"setting.compatibility": "互換性",
@@ -38,6 +40,8 @@
 		"slot.files": "MOD とアドオン",
 		"slot.files.help": "UZDoom が IWAD の後にこの順で読み込むファイル: MOD とマップ (.pk3、.wad、.pk7、.zip) と DeHackEd パッチ (.deh、.bex)。",
 		"slot.iwad": "ゲーム (IWAD)",
-		"slot.iwad.help": "ゲームのメインデータファイル (IWAD): freedoom2.wad、DOOM2.WAD、HERETIC.WAD など UZDoom が遊べるもの。コアにゲームは含まれません。"
+		"slot.iwad.help": "ゲームのメインデータファイル (IWAD): freedoom2.wad、DOOM2.WAD、HERETIC.WAD など UZDoom が遊べるもの。コアにゲームは含まれません。",
+		"slot.savedata": "セーブデータ",
+		"slot.savedata.help": "UZDoom のセーブデータ (.zds)、または「セーブデータを書き出す」で書き出した zip。最初から「ロード」メニューにあります。セーブデータは作ったときのゲームと MOD で読み込めます。"
 	}
 }

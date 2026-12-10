@@ -1,0 +1,9 @@
+# The saved game loaded from the menu (Chimera issue 790): Menu, Down twice
+# (Options, Load Game), Enter, Enter on the first save.
+# Bits (uz_button_names): 0x2000000000 Menu, 0x4000000000 Enter,
+# 0x10000000000 Down.
+20 21 0x2000000000
+30 31 0x10000000000
+40 41 0x10000000000
+50 51 0x4000000000
+65 66 0x4000000000

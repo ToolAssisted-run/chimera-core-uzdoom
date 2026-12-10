@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom hat beim Start angehalten: %1",
 		"error.no_iwad": "Das Projekt hat kein IWAD: Legen Sie die Hauptdatendatei des Spiels in das Feld Spiel (IWAD).",
 		"error.no_memory": "Für den Stack der Engine war kein Speicher da.",
+		"error.not_a_save": "%1 ist kein Spielstand von UZDoom (.zds).",
+		"error.save_no_memory": "Für den Spielstand %1 war kein Speicher da.",
 		"error.setting_range": "Die Einstellung %1 ist %2. Sie reicht von %3 bis %4.",
 		"error.setting_value": "Die Einstellung %1 ist %2, keine ihrer Möglichkeiten.",
 		"setting.compatibility": "Kompatibilität",
@@ -38,6 +40,8 @@
 		"slot.files": "Mods und Erweiterungen",
 		"slot.files.help": "Die Dateien, die UZDoom nach dem IWAD lädt, in dieser Reihenfolge: Mods und Karten (.pk3, .wad, .pk7, .zip) und DeHackEd-Patches (.deh, .bex).",
 		"slot.iwad": "Spiel (IWAD)",
-		"slot.iwad.help": "Die Hauptdatendatei des Spiels, sein IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD oder ein anderes, das UZDoom spielt. Der Core enthält kein Spiel."
+		"slot.iwad.help": "Die Hauptdatendatei des Spiels, sein IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD oder ein anderes, das UZDoom spielt. Der Core enthält kein Spiel.",
+		"slot.savedata": "Spielstände",
+		"slot.savedata.help": "Die Spielstände von UZDoom (.zds) oder das Zip, das Spielstand-Daten exportieren schreibt. Sie stehen von Anfang an im Menü Spiel laden. Ein Spielstand lädt mit dem Spiel und den Mods, mit denen er gemacht wurde."
 	}
 }

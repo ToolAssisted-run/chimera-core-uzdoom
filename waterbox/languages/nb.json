@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom stoppet mens det startet: %1",
 		"error.no_iwad": "Prosjektet har ingen IWAD: legg spillets hoveddatafil i plassen Spill (IWAD).",
 		"error.no_memory": "Det var ikke minne til motorens stakk.",
+		"error.not_a_save": "%1 er ikke et lagret spill fra UZDoom (.zds).",
+		"error.save_no_memory": "Det var ikke minne til det lagrede spillet %1.",
 		"error.setting_range": "Innstillingen %1 er %2. Den går fra %3 til %4.",
 		"error.setting_value": "Innstillingen %1 er %2, som ikke er et av valgene.",
 		"setting.compatibility": "Kompatibilitet",
@@ -38,6 +40,8 @@
 		"slot.files": "Mods og tillegg",
 		"slot.files.help": "Filene UZDoom laster etter IWAD-en, i denne rekkefølgen: mods og kart (.pk3, .wad, .pk7, .zip) og DeHackEd-oppdateringer (.deh, .bex).",
 		"slot.iwad": "Spill (IWAD)",
-		"slot.iwad.help": "Spillets hoveddatafil, dets IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD eller en annen UZDoom spiller. Kjernen inneholder ikke noe spill."
+		"slot.iwad.help": "Spillets hoveddatafil, dets IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD eller en annen UZDoom spiller. Kjernen inneholder ikke noe spill.",
+		"slot.savedata": "Lagrede spill",
+		"slot.savedata.help": "Lagrede spill fra UZDoom (.zds), eller zip-filen Eksporter lagrede data skriver. De er i menyen Last inn spill fra starten. Et lagret spill lastes med spillet og modene det ble laget med."
 	}
 }

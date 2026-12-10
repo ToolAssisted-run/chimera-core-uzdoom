@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom đã dừng khi đang khởi động: %1",
 		"error.no_iwad": "Dự án không có IWAD: hãy đặt tệp dữ liệu chính của trò chơi vào ô Trò chơi (IWAD).",
 		"error.no_memory": "Không có bộ nhớ cho ngăn xếp của engine.",
+		"error.not_a_save": "%1 không phải là trò chơi đã lưu của UZDoom (.zds).",
+		"error.save_no_memory": "Không có bộ nhớ cho trò chơi đã lưu %1.",
 		"error.setting_range": "Thiết lập %1 là %2. Nó đi từ %3 đến %4.",
 		"error.setting_value": "Thiết lập %1 là %2, không phải một trong các lựa chọn của nó.",
 		"setting.compatibility": "Tương thích",
@@ -38,6 +40,8 @@
 		"slot.files": "Mod và tiện ích",
 		"slot.files.help": "Các tệp UZDoom nạp sau IWAD, theo thứ tự này: mod và bản đồ (.pk3, .wad, .pk7, .zip) và bản vá DeHackEd (.deh, .bex).",
 		"slot.iwad": "Trò chơi (IWAD)",
-		"slot.iwad.help": "Tệp dữ liệu chính của trò chơi, IWAD của nó: freedoom2.wad, DOOM2.WAD, HERETIC.WAD hoặc tệp khác mà UZDoom chơi. Lõi không kèm trò chơi nào."
+		"slot.iwad.help": "Tệp dữ liệu chính của trò chơi, IWAD của nó: freedoom2.wad, DOOM2.WAD, HERETIC.WAD hoặc tệp khác mà UZDoom chơi. Lõi không kèm trò chơi nào.",
+		"slot.savedata": "Trò chơi đã lưu",
+		"slot.savedata.help": "Các trò chơi đã lưu của UZDoom (.zds), hoặc tệp zip mà Xuất dữ liệu lưu ghi ra. Chúng có trong menu Load Game ngay từ đầu. Một bản lưu nạp được với trò chơi và các mod đã dùng khi tạo nó."
 	}
 }

@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom berhenti saat dimulai: %1",
 		"error.no_iwad": "Proyek tidak memiliki IWAD: letakkan berkas data utama game di slot Game (IWAD).",
 		"error.no_memory": "Tidak ada memori untuk stack mesin.",
+		"error.not_a_save": "%1 bukan game tersimpan UZDoom (.zds).",
+		"error.save_no_memory": "Tidak ada memori untuk game tersimpan %1.",
 		"error.setting_range": "Pengaturan %1 bernilai %2. Rentangnya dari %3 sampai %4.",
 		"error.setting_value": "Pengaturan %1 bernilai %2, yang bukan salah satu pilihannya.",
 		"setting.compatibility": "Kompatibilitas",
@@ -38,6 +40,8 @@
 		"slot.files": "Mod dan tambahan",
 		"slot.files.help": "Berkas yang dimuat UZDoom setelah IWAD, dengan urutan ini: mod dan peta (.pk3, .wad, .pk7, .zip) serta patch DeHackEd (.deh, .bex).",
 		"slot.iwad": "Game (IWAD)",
-		"slot.iwad.help": "Berkas data utama game, IWAD-nya: freedoom2.wad, DOOM2.WAD, HERETIC.WAD, atau lainnya yang dimainkan UZDoom. Core ini tidak menyertakan game."
+		"slot.iwad.help": "Berkas data utama game, IWAD-nya: freedoom2.wad, DOOM2.WAD, HERETIC.WAD, atau lainnya yang dimainkan UZDoom. Core ini tidak menyertakan game.",
+		"slot.savedata": "Game tersimpan",
+		"slot.savedata.help": "Game tersimpan UZDoom (.zds), atau zip yang ditulis Ekspor Data Simpan. Semuanya ada di menu Load Game sejak awal. Game tersimpan dimuat dengan game dan mod yang dipakai saat membuatnya."
 	}
 }

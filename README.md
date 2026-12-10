@@ -9,7 +9,8 @@ for them.
 thread, one tic a frame: the software renderer's 3D view and UZDoom's 2D
 layer (status bar, menus, screen wipe) drawn by Mesa's llvmpipe compiled into
 the core, sound from the core's own mixer, the controls as Doom's tic
-command, saves kept in the machine's memory. The setting "OpenGL" picks
+command, saves kept in the machine's memory: Game > Export Save Data... writes
+them out, and a project's Saved games slot gives them back. The setting "OpenGL" picks
 Mesa's softpipe instead of llvmpipe: slower, with no code made at run time,
 for a case llvmpipe gets wrong. `docs/PLAN.md` has what was measured and
 what is left.

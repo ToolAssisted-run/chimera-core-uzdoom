@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom zatrzymał się podczas uruchamiania: %1",
 		"error.no_iwad": "Projekt nie ma pliku IWAD: umieść główny plik danych gry w polu Gra (IWAD).",
 		"error.no_memory": "Zabrakło pamięci na stos silnika.",
+		"error.not_a_save": "%1 nie jest zapisaną grą UZDoom (.zds).",
+		"error.save_no_memory": "Zabrakło pamięci na zapisaną grę %1.",
 		"error.setting_range": "Ustawienie %1 ma wartość %2. Zakres to od %3 do %4.",
 		"error.setting_value": "Ustawienie %1 ma wartość %2, której nie ma wśród jego opcji.",
 		"setting.compatibility": "Zgodność",
@@ -38,6 +40,8 @@
 		"slot.files": "Mody i dodatki",
 		"slot.files.help": "Pliki, które UZDoom wczytuje po IWAD, w tej kolejności: mody i mapy (.pk3, .wad, .pk7, .zip) oraz łatki DeHackEd (.deh, .bex).",
 		"slot.iwad": "Gra (IWAD)",
-		"slot.iwad.help": "Główny plik danych gry, jej IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD lub inny, który obsługuje UZDoom. Rdzeń nie zawiera żadnej gry."
+		"slot.iwad.help": "Główny plik danych gry, jej IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD lub inny, który obsługuje UZDoom. Rdzeń nie zawiera żadnej gry.",
+		"slot.savedata": "Zapisane gry",
+		"slot.savedata.help": "Zapisane gry UZDoom (.zds) albo zip, który zapisuje Eksportuj dane zapisu. Są w menu Wczytaj grę od początku. Zapisana gra wczytuje się z grą i modami, z którymi powstała."
 	}
 }

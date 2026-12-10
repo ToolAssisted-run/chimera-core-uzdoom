@@ -3,6 +3,8 @@
 		"error.engine_stopped": "A UZDoom indulás közben leállt: %1",
 		"error.no_iwad": "A projektnek nincs IWAD-ja: tegye a játék fő adatfájlját a Játék (IWAD) helyre.",
 		"error.no_memory": "Nem volt memória a motor veremének.",
+		"error.not_a_save": "A(z) %1 nem a UZDoom mentett játéka (.zds).",
+		"error.save_no_memory": "Nem volt memória a(z) %1 mentett játéknak.",
 		"error.setting_range": "A(z) %1 beállítás értéke %2. %3 és %4 között lehet.",
 		"error.setting_value": "A(z) %1 beállítás értéke %2, ami nem tartozik a választásai közé.",
 		"setting.compatibility": "Kompatibilitás",
@@ -38,6 +40,8 @@
 		"slot.files": "Modok és kiegészítők",
 		"slot.files.help": "A fájlok, amelyeket a UZDoom az IWAD után tölt be, ebben a sorrendben: modok és pályák (.pk3, .wad, .pk7, .zip) és DeHackEd-javítások (.deh, .bex).",
 		"slot.iwad": "Játék (IWAD)",
-		"slot.iwad.help": "A játék fő adatfájlja, az IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD vagy más, amit a UZDoom játszik. A mag nem tartalmaz játékot."
+		"slot.iwad.help": "A játék fő adatfájlja, az IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD vagy más, amit a UZDoom játszik. A mag nem tartalmaz játékot.",
+		"slot.savedata": "Mentett játékok",
+		"slot.savedata.help": "A UZDoom mentett játékai (.zds), vagy a zip, amelyet a Mentett adatok exportálása ír. Kezdettől ott vannak a Játék betöltése menüben. Egy mentés azzal a játékkal és azokkal a modokkal töltődik be, amelyekkel készült."
 	}
 }

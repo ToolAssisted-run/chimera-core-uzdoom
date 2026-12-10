@@ -62,8 +62,9 @@ static intfn g_Init, g_GetVideoWidth, g_GetVideoHeight, g_InputWasRead, g_GetGam
 static ptrfn g_GetLoadError, g_GetVideoBgra, g_GetAudio;
 static intfn g_GetAudioSampleCount;
 static setfn g_SetAxis;
-static ptrfn_i g_GetMemoryDomainPtr;
-static i64fn_i g_GetMemoryDomainSize;
+static ptrfn_i g_GetMemoryDomainPtr, g_GetSaveDataFileName, g_GetSaveDataFileBuffer;
+static i64fn_i g_GetMemoryDomainSize, g_GetSaveDataFileSize;
+static intfn g_GetSaveDataFileCount;
 static framefn g_FrameAdvance;
 static membuf g_state;
 
@@ -131,6 +132,10 @@ static void build_host(void)
 	g_SetAxis = (setfn)proc("SetAxis");
 	g_GetMemoryDomainPtr = (ptrfn_i)proc("GetMemoryDomainPtr");
 	g_GetMemoryDomainSize = (i64fn_i)proc("GetMemoryDomainSize");
+	g_GetSaveDataFileCount = (intfn)proc("GetSaveDataFileCount");
+	g_GetSaveDataFileName = (ptrfn_i)proc("GetSaveDataFileName");
+	g_GetSaveDataFileSize = (i64fn_i)proc("GetSaveDataFileSize");
+	g_GetSaveDataFileBuffer = (ptrfn_i)proc("GetSaveDataFileBuffer");
 }
 
 static double save_state(void)
@@ -252,6 +257,11 @@ int main(int argc, char **argv)
 	}
 	printf("frames %ld in %.3f s: %.1f frames/s\n", o.frames, run_time, o.frames / run_time);
 	if (o.state_path) uzh_write_file(o.state_path, (const void *)g_GetMemoryDomainPtr(0), (size_t)g_GetMemoryDomainSize(0));
+	/* as Chimera's engine reads them: the list, then each file's bytes where the core says they are */
+	if (o.savedata_dir)
+		for (int i = 0, n = g_GetSaveDataFileCount(); i < n; i++)
+			uzh_write_savedata(o.savedata_dir, (const char *)g_GetSaveDataFileName(i),
+			                   (const void *)g_GetSaveDataFileBuffer(i), g_GetSaveDataFileSize(i));
 	wbx_deactivate_host(g_host, &r);
 	wbx_destroy_host(g_host, &r);
 	return 0;

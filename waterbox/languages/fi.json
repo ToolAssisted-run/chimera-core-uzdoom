@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom pysähtyi käynnistyessään: %1",
 		"error.no_iwad": "Projektissa ei ole IWADia: laita pelin päädatatiedosto paikkaan Peli (IWAD).",
 		"error.no_memory": "Pelimoottorin pinolle ei ollut muistia.",
+		"error.not_a_save": "%1 ei ole UZDoom-ohjelman tallennettu peli (.zds).",
+		"error.save_no_memory": "Tallennetulle pelille %1 ei ollut muistia.",
 		"error.setting_range": "Asetus %1 on %2. Sen alue on %3–%4.",
 		"error.setting_value": "Asetus %1 on %2, joka ei ole mikään sen vaihtoehdoista.",
 		"setting.compatibility": "Yhteensopivuus",
@@ -38,6 +40,8 @@
 		"slot.files": "Modit ja lisäosat",
 		"slot.files.help": "Tiedostot, jotka UZDoom lataa IWADin jälkeen tässä järjestyksessä: modit ja kartat (.pk3, .wad, .pk7, .zip) ja DeHackEd-korjaukset (.deh, .bex).",
 		"slot.iwad": "Peli (IWAD)",
-		"slot.iwad.help": "Pelin päädatatiedosto, sen IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD tai muu, jota UZDoom pelaa. Ydin ei sisällä peliä."
+		"slot.iwad.help": "Pelin päädatatiedosto, sen IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD tai muu, jota UZDoom pelaa. Ydin ei sisällä peliä.",
+		"slot.savedata": "Tallennetut pelit",
+		"slot.savedata.help": "Tallennetut pelit UZDoom-ohjelmasta (.zds) tai zip, jonka Vie tallennustiedot kirjoittaa. Ne ovat Lataa peli -valikossa alusta alkaen. Tallennettu peli latautuu sillä pelillä ja niillä modeilla, joilla se tehtiin."
 	}
 }

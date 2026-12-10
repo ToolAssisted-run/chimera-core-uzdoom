@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom зупинився під час запуску: %1",
 		"error.no_iwad": "У проєкті немає IWAD: помістіть головний файл даних гри в слот «Гра (IWAD)».",
 		"error.no_memory": "Забракло пам'яті для стека рушія.",
+		"error.not_a_save": "%1 не є збереженою грою UZDoom (.zds).",
+		"error.save_no_memory": "Забракло пам'яті для збереженої гри %1.",
 		"error.setting_range": "Параметр %1 дорівнює %2. Допустимо від %3 до %4.",
 		"error.setting_value": "Параметр %1 дорівнює %2, а такого варіанта немає.",
 		"setting.compatibility": "Сумісність",
@@ -38,6 +40,8 @@
 		"slot.files": "Моди та доповнення",
 		"slot.files.help": "Файли, які UZDoom завантажує після IWAD, у такому порядку: моди та карти (.pk3, .wad, .pk7, .zip) і патчі DeHackEd (.deh, .bex).",
 		"slot.iwad": "Гра (IWAD)",
-		"slot.iwad.help": "Головний файл даних гри, її IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD або інший, який запускає UZDoom. Ядро не містить ігор."
+		"slot.iwad.help": "Головний файл даних гри, її IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD або інший, який запускає UZDoom. Ядро не містить ігор.",
+		"slot.savedata": "Збережені ігри",
+		"slot.savedata.help": "Збережені ігри UZDoom (.zds) або zip, який пише «Експортувати дані збережень». Вони з самого початку є в меню «Завантажити гру». Збереження завантажується з тією грою і тими модами, з якими його зроблено."
 	}
 }

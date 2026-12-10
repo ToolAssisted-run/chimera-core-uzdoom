@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom s'est arrêté au démarrage : %1",
 		"error.no_iwad": "Le projet n'a pas d'IWAD : mettez le fichier de données principal du jeu dans l'emplacement Jeu (IWAD).",
 		"error.no_memory": "Il n'y avait pas de mémoire pour la pile du moteur.",
+		"error.not_a_save": "%1 n'est pas une partie sauvegardée d'UZDoom (.zds).",
+		"error.save_no_memory": "Il n'y avait pas de mémoire pour la partie sauvegardée %1.",
 		"error.setting_range": "Le réglage %1 vaut %2. Il va de %3 à %4.",
 		"error.setting_value": "Le réglage %1 vaut %2, qui n'est pas l'un de ses choix.",
 		"setting.compatibility": "Compatibilité",
@@ -38,6 +40,8 @@
 		"slot.files": "Mods et extensions",
 		"slot.files.help": "Les fichiers que UZDoom charge après l'IWAD, dans cet ordre : mods et cartes (.pk3, .wad, .pk7, .zip) et correctifs DeHackEd (.deh, .bex).",
 		"slot.iwad": "Jeu (IWAD)",
-		"slot.iwad.help": "Le fichier de données principal du jeu, son IWAD : freedoom2.wad, DOOM2.WAD, HERETIC.WAD ou un autre que UZDoom joue. Le cœur ne fournit aucun jeu."
+		"slot.iwad.help": "Le fichier de données principal du jeu, son IWAD : freedoom2.wad, DOOM2.WAD, HERETIC.WAD ou un autre que UZDoom joue. Le cœur ne fournit aucun jeu.",
+		"slot.savedata": "Parties sauvegardées",
+		"slot.savedata.help": "Les parties sauvegardées d'UZDoom (.zds), ou le zip qu'écrit Exporter les données de sauvegarde. Elles sont dans le menu Charger une partie dès le début. Une partie se charge avec le jeu et les mods avec lesquels elle a été faite."
 	}
 }

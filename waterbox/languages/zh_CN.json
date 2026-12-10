@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom 在启动时停止：%1",
 		"error.no_iwad": "项目中没有 IWAD：请把游戏的主数据文件放入“游戏 (IWAD)”栏位。",
 		"error.no_memory": "没有足够的内存给引擎的栈。",
+		"error.not_a_save": "%1 不是 UZDoom 的存档（.zds）。",
+		"error.save_no_memory": "没有足够的内存存放存档 %1。",
 		"error.setting_range": "设置 %1 的值为 %2。范围是 %3 到 %4。",
 		"error.setting_value": "设置 %1 的值为 %2，不在可选项中。",
 		"setting.compatibility": "兼容性",
@@ -38,6 +40,8 @@
 		"slot.files": "模组与附加内容",
 		"slot.files.help": "UZDoom 在 IWAD 之后按此顺序加载的文件：模组与地图（.pk3、.wad、.pk7、.zip）和 DeHackEd 补丁（.deh、.bex）。",
 		"slot.iwad": "游戏 (IWAD)",
-		"slot.iwad.help": "游戏的主数据文件，即其 IWAD：freedoom2.wad、DOOM2.WAD、HERETIC.WAD 或 UZDoom 支持的其他文件。核心不包含任何游戏。"
+		"slot.iwad.help": "游戏的主数据文件，即其 IWAD：freedoom2.wad、DOOM2.WAD、HERETIC.WAD 或 UZDoom 支持的其他文件。核心不包含任何游戏。",
+		"slot.savedata": "存档",
+		"slot.savedata.help": "UZDoom 的存档（.zds），或“导出存档数据”写出的 zip。从一开始就在“读取游戏”菜单中。存档要用制作它时的游戏和模组来读取。"
 	}
 }

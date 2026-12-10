@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom se při spouštění zastavil: %1",
 		"error.no_iwad": "Projekt nemá IWAD: vložte hlavní datový soubor hry do pozice Hra (IWAD).",
 		"error.no_memory": "Pro zásobník enginu nebyla paměť.",
+		"error.not_a_save": "%1 není uložená hra UZDoom (.zds).",
+		"error.save_no_memory": "Pro uloženou hru %1 nebyla paměť.",
 		"error.setting_range": "Nastavení %1 je %2. Rozsah je od %3 do %4.",
 		"error.setting_value": "Nastavení %1 je %2, což není žádná z jeho možností.",
 		"setting.compatibility": "Kompatibilita",
@@ -38,6 +40,8 @@
 		"slot.files": "Mody a doplňky",
 		"slot.files.help": "Soubory, které UZDoom načte po IWAD, v tomto pořadí: mody a mapy (.pk3, .wad, .pk7, .zip) a záplaty DeHackEd (.deh, .bex).",
 		"slot.iwad": "Hra (IWAD)",
-		"slot.iwad.help": "Hlavní datový soubor hry, její IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD nebo jiný, který UZDoom hraje. Jádro žádnou hru neobsahuje."
+		"slot.iwad.help": "Hlavní datový soubor hry, její IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD nebo jiný, který UZDoom hraje. Jádro žádnou hru neobsahuje.",
+		"slot.savedata": "Uložené hry",
+		"slot.savedata.help": "Uložené hry UZDoom (.zds) nebo zip, který zapíše Exportovat uložená data. Jsou v nabídce Načíst hru od začátku. Uložená hra se načte se hrou a mody, se kterými vznikla."
 	}
 }

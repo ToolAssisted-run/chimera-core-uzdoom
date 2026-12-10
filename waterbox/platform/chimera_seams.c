@@ -21,6 +21,9 @@
  *   fopen, open, stat, lstat
  *               a name UZDoom makes from its search path "." ("./x") is the
  *               mounted name x: miniBox's files are one flat set of names.
+ *               The saved games among them leave through Export Save Data
+ *               and come back from the project's Saved games slot
+ *               (chimera_saves_*, chimera_memfile_put; Chimera issue 790).
  *   rand, srand musl's generator in both builds (glibc's is another sequence),
  *               its state in the machine's memory: UZDoom picks a sound of a
  *               random set with rand() (s_sound.cpp), and which sound plays
@@ -294,6 +297,70 @@ int __wrap_scandir(const char *dir, struct dirent ***list, int (*sel)(const stru
 	if (cmp && n > 1) qsort(out, n, sizeof *out, (int (*)(const void *, const void *))cmp);
 	*list = out;
 	return n;
+}
+
+/* ---- the saved games: what Export Save Data writes (Chimera issue 790) ----
+ * Every file the game wrote whose name ends in .zds, UZDoom's saved games
+ * (its own saves, quicksaves and autosaves, a mod's too), under its name
+ * without the folder (the folder is the game's: G_GetSavegamesFolder), which
+ * is the name the project's Saved games slot gives it back under. Read only:
+ * listing them changes nothing of the machine, so an export between two
+ * frames leaves the machine as it was. */
+static int memfile_is_save(const struct memfile *m)
+{
+	const size_t n = strlen(m->name);
+	if (m->size == 0 || n < 4) return 0;
+	const char *e = m->name + n - 4;
+	return e[0] == '.' && (e[1] | 32) == 'z' && (e[2] | 32) == 'd' && (e[3] | 32) == 's';
+}
+
+static const struct memfile *memfile_save(int index)
+{
+	for (const struct memfile *m = g_memfiles; m; m = m->next)
+		if (memfile_is_save(m) && index-- == 0) return m;
+	return NULL;
+}
+
+int chimera_saves_count(void)
+{
+	int n = 0;
+	for (const struct memfile *m = g_memfiles; m; m = m->next)
+		if (memfile_is_save(m)) n++;
+	return n;
+}
+
+const char *chimera_saves_name(int index)
+{
+	const struct memfile *m = memfile_save(index);
+	if (!m) return NULL;
+	const char *base = strrchr(m->name, '/');
+	return base ? base + 1 : m->name;
+}
+
+int64_t chimera_saves_size(int index)
+{
+	const struct memfile *m = memfile_save(index);
+	return m ? (int64_t)m->size : 0;
+}
+
+const uint8_t *chimera_saves_data(int index)
+{
+	const struct memfile *m = memfile_save(index);
+	return m ? m->data : NULL;
+}
+
+/* A file of the machine's own, made with these bytes: a saved game the
+ * project gives back, put where the game keeps its saves before the seal */
+int chimera_memfile_put(const char *path, const void *data, size_t size)
+{
+	struct memfile *m = memfile_make(flat(path));
+	unsigned char *d = (unsigned char *)malloc(size ? size : 1);
+	if (!d) return 0;
+	memcpy(d, data, size);
+	free(m->data);
+	m->data = d;
+	m->size = m->cap = size;
+	return 1;
 }
 
 int __real_open(const char *path, int flags, ...);

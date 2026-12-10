@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom stopte tijdens het starten: %1",
 		"error.no_iwad": "Het project heeft geen IWAD: zet het hoofddatabestand van het spel in het vak Spel (IWAD).",
 		"error.no_memory": "Er was geen geheugen voor de stack van de engine.",
+		"error.not_a_save": "%1 is geen opgeslagen spel van UZDoom (.zds).",
+		"error.save_no_memory": "Er was geen geheugen voor het opgeslagen spel %1.",
 		"error.setting_range": "De instelling %1 is %2. Ze loopt van %3 tot %4.",
 		"error.setting_value": "De instelling %1 is %2, wat geen van haar keuzes is.",
 		"setting.compatibility": "Compatibiliteit",
@@ -38,6 +40,8 @@
 		"slot.files": "Mods en uitbreidingen",
 		"slot.files.help": "De bestanden die UZDoom na de IWAD laadt, in deze volgorde: mods en kaarten (.pk3, .wad, .pk7, .zip) en DeHackEd-patches (.deh, .bex).",
 		"slot.iwad": "Spel (IWAD)",
-		"slot.iwad.help": "Het hoofddatabestand van het spel, de IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD of een ander dat UZDoom speelt. De core bevat geen spel."
+		"slot.iwad.help": "Het hoofddatabestand van het spel, de IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD of een ander dat UZDoom speelt. De core bevat geen spel.",
+		"slot.savedata": "Opgeslagen spellen",
+		"slot.savedata.help": "De opgeslagen spellen van UZDoom (.zds), of de zip die Opslagdata exporteren schrijft. Ze staan vanaf het begin in het menu Spel laden. Een opgeslagen spel laadt met het spel en de mods waarmee het gemaakt is."
 	}
 }

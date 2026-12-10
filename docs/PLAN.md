@@ -504,6 +504,77 @@ The tests, measured on jaffanator01 (software GL, no real card):
 Not proved: a real mouse, Windows and macOS; a real graphics card; a
 zoomed weapon (see above); Doom II itself (only Freedoom was played).
 
+## Saved games: Export Save Data and the Saved games slot (2026-12-10, Chimera issue 790)
+
+Chimera issue 790: the core had no Export Save Data (in Chimera's Game
+menu, which is the Emulator menu's name while a game core runs), so a game
+saved from UZDoom's menu could not leave the project.
+
+**What is save data here.** UZDoom writes its saved games as `.zds` files
+(a zip of the level's state) in its save folder, named by
+`G_BuildSaveName`: the menu's saves, quicksaves and autosaves, and a mod's.
+In the core every file the game writes is a file in the machine's own
+memory (`platform/chimera_seams.c`), so these saves are already in every
+savestate and rewind with it. What was missing is taking them out of the
+project and putting them into another one. The configuration file the game
+writes is not save data: the core never reads it back (settings come from
+the project). Chimera's docs/save-data.md says a core whose saves live
+inside the machine still exports them (2026-08-28), so this core does.
+
+**What changed.**
+
+- Export Save Data is miniBox's ready-made window (`waterbox_windows.h`,
+  added by `add-windows.py` in `build-package.sh`). It writes a zip of every
+  `.zds` file the game has written, each under its own name without the
+  folder, for example `save0.zds`.
+- The save data exports (`GetSaveDataFileCount`, `...Name`, `...Size`,
+  `...Buffer`, in `wbx-entry.cpp`) list them. Listing changes nothing in the
+  machine.
+- A new slot, Saved games (`savedata`, any number of `.zds` files), gives
+  them back. Each one is put in the game's save folder before the machine is
+  sealed, as if the game had written it, so Load Game lists it. A zip of
+  them, as the window writes it, goes in the same slot: Chimera opens a zip
+  given to a slot whose id starts with "save".
+- A file in that slot that is not a saved game (not named `.zds`, or not a
+  zip inside) stops the project from starting, with the text
+  `error.not_a_save` naming it, instead of being ignored. The new texts are
+  in all 26 languages.
+
+**Tests.** `tests/save.txt` saves a game from the menu on Freedoom MAP01
+after a walk forward (Menu, Up twice to Save Game, Enter, Enter on a new
+slot, Yes typed as its name, Enter); `tests/load.txt` loads it (Menu, Down
+twice to Load Game, Enter, Enter). The runners' `--savedata-out DIR` writes
+what Export Save Data exports.
+
+- `savedata` (test script): the save is exported as `save00.zds` (28285
+  bytes), the same bytes from the native reference and the sandbox. Given
+  back in the Saved games slot of a new run, it is exported again as given,
+  and Load Game puts the player where it was saved (x 524.8, y -192, z -64,
+  angle 0, health 100), not where a fresh start puts him (x -192).
+- `savedata:refusal` (test script): a file in the slot that is not a saved
+  game stops the machine with `error.not_a_save`.
+- `engine:savedata` (frontend test): the saving movie played by
+  `chimera-run --export-savedata` exports the reference's bytes; zipped as
+  the window zips it and given to a new project's Saved games slot (which
+  Chimera opens), it is exported again as given, and the loading movie puts
+  the player where it was saved.
+
+Results on jaffanator01 (chimera-dev): the core's test script 13 ok, 1 skipped
+(Reelism 2's files not given); the frontend test script 9 ok, the contract tests
+among them, which first caught five translations that bent the name
+UZDoom ("UZDooms", "UZDoomin"), now written around it.
+Broken on purpose (GATE_BREAK=savedata, FRONTEND_BREAK=1), each failed: the
+run given the save but not the input that loads it stays at the start
+(`savedata`, `engine:savedata`), and a real saved game in the slot is not
+refused (`savedata:refusal`). Through miniBox's window (the engine's
+request, as Chimera's interface makes it), after the saving movie, the zip
+holds `save00.zds` stored as it is, the bytes `chimera-run
+--export-savedata` wrote.
+
+Not proved: Doom II itself and mods (only Freedoom was played); the window
+in Chimera's own interface (its request was made through the engine, as
+the interface makes it); Windows and macOS.
+
 ## Next
 
 1. Windows: the same in Chimera's window, once Qt for Windows is built.

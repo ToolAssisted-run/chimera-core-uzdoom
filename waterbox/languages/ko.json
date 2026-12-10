@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom이 시작하는 중에 멈췄습니다: %1",
 		"error.no_iwad": "프로젝트에 IWAD가 없습니다. 게임의 주 데이터 파일을 '게임 (IWAD)' 슬롯에 넣으세요.",
 		"error.no_memory": "엔진 스택에 쓸 메모리가 없었습니다.",
+		"error.not_a_save": "%1은(는) UZDoom의 저장된 게임(.zds)이 아닙니다.",
+		"error.save_no_memory": "저장된 게임 %1에 쓸 메모리가 없었습니다.",
 		"error.setting_range": "설정 %1의 값은 %2입니다. 범위는 %3부터 %4까지입니다.",
 		"error.setting_value": "설정 %1의 값 %2은(는) 선택지에 없습니다.",
 		"setting.compatibility": "호환성",
@@ -38,6 +40,8 @@
 		"slot.files": "모드와 애드온",
 		"slot.files.help": "UZDoom이 IWAD 다음에 이 순서로 읽는 파일: 모드와 맵(.pk3, .wad, .pk7, .zip), DeHackEd 패치(.deh, .bex).",
 		"slot.iwad": "게임 (IWAD)",
-		"slot.iwad.help": "게임의 주 데이터 파일인 IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD 등 UZDoom이 실행하는 파일. 코어에는 게임이 들어 있지 않습니다."
+		"slot.iwad.help": "게임의 주 데이터 파일인 IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD 등 UZDoom이 실행하는 파일. 코어에는 게임이 들어 있지 않습니다.",
+		"slot.savedata": "저장된 게임",
+		"slot.savedata.help": "UZDoom의 저장된 게임(.zds), 또는 저장 데이터 내보내기가 쓰는 zip. 처음부터 게임 불러오기 메뉴에 있습니다. 저장된 게임은 만들 때의 게임과 모드로 불러옵니다."
 	}
 }

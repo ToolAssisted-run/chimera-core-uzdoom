@@ -14,6 +14,9 @@
  *   --digest-every K    print the digest every K frames (default 35)
  *   --audio FILE        write the sound, raw 16-bit stereo at 44100 Hz
  *   --dump-state FILE   write the Game State domain after the last frame
+ *   --savedata-out DIR  after the last frame, write what Export Save Data
+ *                       exports (the saved games) into DIR, each under its
+ *                       name, and print a line "savedata NAME SIZE" for each
  */
 #ifndef UZ_HARNESS_H
 #define UZ_HARNESS_H
@@ -47,6 +50,7 @@ struct uzh_opts
 	int nshots;
 	const char *audio_path;	/* --audio FILE: the sound, raw 16-bit stereo 44100 Hz */
 	const char *state_path;	/* --dump-state FILE: the Game State domain after the last frame */
+	const char *savedata_dir;	/* --savedata-out DIR: the exported saved games after the last frame */
 };
 
 static inline double uzh_now(void)
@@ -73,6 +77,7 @@ static inline int uzh_parse(int argc, char **argv, int first, struct uzh_opts *o
 		if (!strcmp(argv[i], "--frames") && i + 1 < argc) o->frames = strtol(argv[++i], 0, 0);
 		else if (!strcmp(argv[i], "--audio") && i + 1 < argc) o->audio_path = argv[++i];
 		else if (!strcmp(argv[i], "--dump-state") && i + 1 < argc) o->state_path = argv[++i];
+		else if (!strcmp(argv[i], "--savedata-out") && i + 1 < argc) o->savedata_dir = argv[++i];
 		else if (!strcmp(argv[i], "--digest-every") && i + 1 < argc) o->digest_every = strtol(argv[++i], 0, 0);
 		else if (!strcmp(argv[i], "--shot") && i + 2 < argc && o->nshots < 64)
 		{
@@ -122,6 +127,15 @@ static inline void uzh_write_file(const char *path, const void *data, size_t n)
 	if (!f) { perror(path); return; }
 	fwrite(data, 1, n, f);
 	fclose(f);
+}
+
+/* one exported file, written as dir/name */
+static inline void uzh_write_savedata(const char *dir, const char *name, const void *data, int64_t size)
+{
+	char path[4096];
+	snprintf(path, sizeof path, "%s/%s", dir, name);
+	uzh_write_file(path, data, (size_t)size);
+	printf("savedata %s %lld\n", name, (long long)size);
 }
 
 static inline void uzh_write_tga(const char *path, const uint32_t *bgra, int w, int h)

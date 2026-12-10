@@ -116,6 +116,10 @@ slots = {
          "help": "slot.iwad.help"},
         {"id": "files", "title": "slot.files", "min": 0, "max": -1,
          "formats": ["pk3", "wad", "pk7", "zip", "7z", "deh", "bex"], "help": "slot.files.help"},
+        # the saved games Export Save Data writes, given back (Chimera issue 790); a zip of
+        # them is opened by Chimera, which gives the core each file under its own name
+        {"id": "savedata", "title": "slot.savedata", "min": 0, "max": -1, "formats": ["zds"],
+         "help": "slot.savedata.help"},
     ],
 }
 

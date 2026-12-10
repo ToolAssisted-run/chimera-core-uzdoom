@@ -45,6 +45,8 @@ cp "$here/waterbox.config" "$here/default_keybinds.json" "$here/file_slots.json"
 cp -r "$here/languages" "$staging/languages"
 cp "$root/build/guest-cmake/uzdoom.pk3" "$root/build/guest-cmake/game_support.pk3" "$staging/assets/"
 python3 "$mb/source/guest/package-licenses.py" "$root" "$staging"
+# the core's own windows: Export Save Data, from the exports the core has (Chimera issue 610)
+python3 "$mb/source/guest/windows/add-windows.py" "$staging"
 
 core_version="${CORE_VERSION:-}"
 if [ -z "$core_version" ]; then

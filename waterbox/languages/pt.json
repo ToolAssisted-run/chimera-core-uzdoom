@@ -3,6 +3,8 @@
 		"error.engine_stopped": "O UZDoom parou ao iniciar: %1",
 		"error.no_iwad": "O projeto não tem IWAD: coloque o arquivo de dados principal do jogo no espaço Jogo (IWAD).",
 		"error.no_memory": "Não havia memória para a pilha do motor.",
+		"error.not_a_save": "%1 não é um jogo salvo do UZDoom (.zds).",
+		"error.save_no_memory": "Não havia memória para o jogo salvo %1.",
 		"error.setting_range": "A configuração %1 vale %2. Vai de %3 a %4.",
 		"error.setting_value": "A configuração %1 vale %2, que não é uma das suas opções.",
 		"setting.compatibility": "Compatibilidade",
@@ -38,6 +40,8 @@
 		"slot.files": "Mods e complementos",
 		"slot.files.help": "Os arquivos que o UZDoom carrega depois do IWAD, nesta ordem: mods e mapas (.pk3, .wad, .pk7, .zip) e patches DeHackEd (.deh, .bex).",
 		"slot.iwad": "Jogo (IWAD)",
-		"slot.iwad.help": "O arquivo de dados principal do jogo, o seu IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD ou outro que o UZDoom jogue. O núcleo não traz nenhum jogo."
+		"slot.iwad.help": "O arquivo de dados principal do jogo, o seu IWAD: freedoom2.wad, DOOM2.WAD, HERETIC.WAD ou outro que o UZDoom jogue. O núcleo não traz nenhum jogo.",
+		"slot.savedata": "Jogos salvos",
+		"slot.savedata.help": "Os jogos salvos do UZDoom (.zds), ou o zip que Exportar dados salvos escreve. Estão no menu Carregar jogo desde o início. Um jogo salvo carrega com o jogo e os mods com que foi feito."
 	}
 }

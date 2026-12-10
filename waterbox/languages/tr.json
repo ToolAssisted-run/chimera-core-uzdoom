@@ -3,6 +3,8 @@
 		"error.engine_stopped": "UZDoom başlarken durdu: %1",
 		"error.no_iwad": "Projede IWAD yok: oyunun ana veri dosyasını Oyun (IWAD) yuvasına koyun.",
 		"error.no_memory": "Motorun yığını için bellek yoktu.",
+		"error.not_a_save": "%1 bir UZDoom kayıtlı oyunu (.zds) değil.",
+		"error.save_no_memory": "%1 kayıtlı oyunu için bellek yoktu.",
 		"error.setting_range": "%1 ayarı %2. %3 ile %4 arasında olmalıdır.",
 		"error.setting_value": "%1 ayarı %2, bu seçeneklerinden biri değil.",
 		"setting.compatibility": "Uyumluluk",
@@ -38,6 +40,8 @@
 		"slot.files": "Modlar ve eklentiler",
 		"slot.files.help": "UZDoom'un IWAD'dan sonra bu sırayla yüklediği dosyalar: modlar ve haritalar (.pk3, .wad, .pk7, .zip) ve DeHackEd yamaları (.deh, .bex).",
 		"slot.iwad": "Oyun (IWAD)",
-		"slot.iwad.help": "Oyunun ana veri dosyası, IWAD'ı: freedoom2.wad, DOOM2.WAD, HERETIC.WAD veya UZDoom'un oynattığı başka biri. Çekirdek hiçbir oyun içermez."
+		"slot.iwad.help": "Oyunun ana veri dosyası, IWAD'ı: freedoom2.wad, DOOM2.WAD, HERETIC.WAD veya UZDoom'un oynattığı başka biri. Çekirdek hiçbir oyun içermez.",
+		"slot.savedata": "Kayıtlı oyunlar",
+		"slot.savedata.help": "UZDoom'un kayıtlı oyunları (.zds) ya da Kayıt Verisini Dışa Aktar'ın yazdığı zip. Baştan itibaren Oyun Yükle menüsündedirler. Bir kayıt, yapıldığı oyun ve modlarla yüklenir."
 	}
 }

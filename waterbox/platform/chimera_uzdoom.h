@@ -5,6 +5,7 @@
 #ifndef CHIMERA_UZDOOM_H
 #define CHIMERA_UZDOOM_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -35,6 +36,17 @@ int chimera_in_startup(void);
 
 /* The last picture: BGRA, its top row first. */
 const uint32_t *uzplat_picture(int *width, int *height);
+
+/* The saved games the machine holds (chimera_seams.c): every file the game
+ * wrote whose name ends in .zds, each under its name without the folder.
+ * Read only, so an export changes nothing of the machine. */
+int chimera_saves_count(void);
+const char *chimera_saves_name(int index);
+int64_t chimera_saves_size(int index);
+const uint8_t *chimera_saves_data(int index);
+/* A file of the machine's own with these bytes, under path (made, or
+ * replaced): a saved game the project gives back. 0 when memory runs out. */
+int chimera_memfile_put(const char *path, const void *data, size_t size);
 
 #ifdef __cplusplus
 }
