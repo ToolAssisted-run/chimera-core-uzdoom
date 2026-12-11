@@ -103,6 +103,17 @@ else
 	else
 		report "engine:movie" FAIL "$(grep -m1 detail= "$work/run.meta" 2>/dev/null) $(cat "$work/run.pic" 2>/dev/null) (build/frontend/make.log, run.log)"
 	fi
+	# a Turbo seek runs frames without drawing them and stores states on the
+	# way: each must be the same bytes as a state stored after the same frames
+	# drawn (Chimera's turbo states check)
+	( cd "$work" && "$crun" --project "$work/walk.chimeraProject" "$pkg" --check-turbo-states 100,200,$frames > "$work/turbo.log" 2>&1 )
+	turbo_rc=$?
+	turbo="$(sed -n 's/^turbo-states frame \([0-9]*\): \(the same\|differs\).*/\1 \2/p' "$work/turbo.log" | paste -sd, -)"
+	if [ "$turbo_rc" = 0 ] && [ "$(grep -c ': the same' "$work/turbo.log")" = 3 ]; then
+		report "engine:turbo-states" PASS "states at frames 100, 200 and $frames of the movie are the same bytes drawn or not ($turbo)"
+	else
+		report "engine:turbo-states" FAIL "${turbo:-no answer}: $(grep '^turbo-states  ' "$work/turbo.log" | head -3 | tr '\n' ' ') (build/frontend/turbo.log)"
+	fi
 fi
 
 # ---- a movie made before Mouse Turn and Mouse Look (Chimera issue 757) ----

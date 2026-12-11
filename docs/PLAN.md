@@ -647,6 +647,20 @@ computer. A saved game also names the build that wrote it ("Software" in
 "-m" when the checkout had changes), the same for both builds of one
 checkout.
 
+## Chimera's turbo states check (2026-12-11)
+
+Chimera's Turbo seek runs frames without drawing them
+(`SetRenderingEnabled(0)`) and stores states on the way; each must be the
+same bytes as a state stored after the same frames drawn, or TAStudio's
+state history check reports them as bad (the owner decided on 2026-12-10
+that every core's test script checks this). This core draws every frame
+whatever the switch says (`g_render` is `ECL_INVISIBLE` and nothing reads
+it; the picture is OSMesa's buffer), so it passes as it is.
+`waterbox/tests/run-frontend.sh` runs the check as `engine:turbo-states`
+(`chimera-run --check-turbo-states 100,200,350` on the Freedoom MAP01
+movie's project), and CI asks for it by name. It runs on Mesa's llvmpipe,
+as everything in this core does.
+
 ## Next
 
 1. Windows: the same in Chimera's window, once Qt for Windows is built.
