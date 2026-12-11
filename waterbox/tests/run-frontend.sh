@@ -17,6 +17,10 @@
 # frame late, a refusal-less project for the refusal, a binding changed in
 # what the keybinds are compared with.
 set -u
+# The locale GitHub's runner sets, here and on any other computer: it must
+# not reach the machine (run-gate.sh says why).
+unset LC_ALL LC_MESSAGES
+export LANG=C.UTF-8
 here="$(cd "$(dirname "$0")" && pwd)"
 wb="$(cd "$here/.." && pwd)"
 root="$(cd "$wb/.." && pwd)"

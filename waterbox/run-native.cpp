@@ -53,6 +53,20 @@ int main(int argc, char **argv)
 	static struct uzh_opts o;
 	if (!uzh_parse(argc, argv, 2, &o)) return 2;
 	if (chdir(argv[1]) != 0) { perror(argv[1]); return 1; }
+	/* The machine gets no environment variables from the host, as in the
+	 * sandbox, which gives the core none. UZDoom reads some: with no
+	 * language set it takes one from LC_ALL, LC_MESSAGES or LANG, and the
+	 * language it finds adds names to its table of names. Every name made
+	 * after those then has another number, and the numbers decide the order
+	 * of UZDoom's tables keyed by name, which a saved game is written in
+	 * (an object's fields, the settings). GitHub's runner sets
+	 * LANG=C.UTF-8: the reference wrote its saved games' fields in another
+	 * order than the sandbox. The time zone is set: without TZ glibc reads
+	 * the host's, and musl in the sandbox uses UTC. */
+	const char *prof_env = getenv("UZ_PROFILE");
+	static char prof_path[4096];
+	if (prof_env) snprintf(prof_path, sizeof prof_path, "%s", prof_env);
+	clearenv();
 	setenv("TZ", "UTC", 1);
 	setlocale(LC_ALL, "C");
 
@@ -64,7 +78,7 @@ int main(int argc, char **argv)
 
 	int lag = 0;
 	uint64_t snd = 1469598103934665603ULL;
-	const char *prof = getenv("UZ_PROFILE");
+	const char *prof = prof_env ? prof_path : nullptr;
 	if (prof) profile_start();
 	double tf = uzh_now();
 	for (long f = 1; f <= o.frames; f++)

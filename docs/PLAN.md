@@ -575,6 +575,78 @@ Not proved: Doom II itself and mods (only Freedoom was played); the window
 in Chimera's own interface (its request was made through the engine, as
 the interface makes it); Windows and macOS.
 
+## The same saved game on every computer (2026-12-11)
+
+From the commit above, the saved games test failed on GitHub's runner and
+passed on jaffanator01. On the runner the native reference and the sandbox
+wrote the player's fields into the saved game in another order
+(`map01.map.json`, 129449 bytes in both, the first difference at byte
+19602: `HexenArmor` against `RunHealth`).
+
+**The cause.** UZDoom writes an object's script fields by walking a hash
+table keyed by name (`PSymbolTable::WriteFields`,
+`src/common/scripting/core/symbols.cpp:378`). A name's key is its number in
+UZDoom's table of names, and names are numbered in the order they are first
+made (`src/utility/name.cpp:135`). When no language is set, UZDoom takes
+one from the host's LC_ALL, LC_MESSAGES or LANG
+(`FStringTable::GetSystemLocale`, `src/common/engine/stringtable.cpp:50`).
+This happens at startup, before the game's scripts are compiled
+(`d_main.cpp:3777`). A language that UZDoom has no texts for adds names to
+the table, so every name made after it gets another number, and the walk
+visits the fields in another order. The settings in a saved game
+(`C_SerializeCVars`) and a script's Map are written the same way. The
+sandbox gives the core no environment variables at all, so it gets English
+(en-US) on every computer. GitHub's runner sets LANG=C.UTF-8 and the
+native reference read it. chimera-dev on jaffanator01 sets no LANG, so
+there both builds agreed.
+
+The builds were not the cause. CI and chimera-dev both compile with GCC
+13.3.0 and build the same libraries. Only the runner's CMake is newer, and
+it finds fewer system packages, none of which the core uses.
+
+Reproduced on jaffanator01: the unchanged test script fails with
+LANG=C.UTF-8, with the runner's own message (byte 19602, `HexenArmor`
+against `RunHealth`), and passes without it.
+
+**The fix.** run-native clears its environment before the engine starts,
+keeping only TZ=UTC. The sandbox runs the core the same way. The package
+does not change: its saved games and savestates are written as before.
+Both test scripts now run with LANG=C.UTF-8 on every computer, so a host
+variable that reaches the reference fails the saved games test on
+jaffanator01 too, not only on the runner.
+
+**Checked**, on jaffanator01 (chimera-dev), Freedoom MAP01, a game saved
+from the menu at frame 300, under four host environments: none, none
+again, the runner's (LANG=C.UTF-8) and a German one (LC_ALL and LANG
+de_DE.UTF-8, TZ Asia/Tokyo, another HOME, FREETYPE_PROPERTIES):
+
+- the sandbox's saved game is the same bytes under all four;
+- the old reference's differed under the runner's and the German one, and
+  under the German one its pictures differed from frame 200 (the menu's
+  texts in German);
+- the fixed reference's saved game is the same bytes under all four.
+
+**Savestates.** Only the sandbox makes them, and they hold the same table
+of names on every computer, because the core sees no host environment
+variables. But two savestates of the same run differ in one byte, even on
+the same computer. UZDoom asks the processor what it is at startup
+(`CheckCPUID`, `d_main.cpp:3794`) and keeps the answers in the machine's
+memory: the maker, the name (on jaffanator01 "AMD Eng Sample:
+100-000001245-08") and, in the byte that differs, the number of the
+processor core the run happened to be on (`CPUInfo::APICID`). A savestate made on another processor differs
+in more bytes. The game played the same in every run here (the picture,
+the sound and the Game State at frames 100, 200 and 300). Making those
+answers the same on every computer is not done here: it is miniBox's
+processor, not this core's order of fields.
+
+**Not changed.** The order still follows the numbering of names. A
+project with other files (a mod) numbers its names otherwise and writes
+its fields in another order, the same in both builds and on every
+computer. A saved game also names the build that wrote it ("Software" in
+`info.json` and in the picture: UZDoom's version, the core's commit, and
+"-m" when the checkout had changes), the same for both builds of one
+checkout.
+
 ## Next
 
 1. Windows: the same in Chimera's window, once Qt for Windows is built.

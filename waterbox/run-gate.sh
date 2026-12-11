@@ -16,6 +16,13 @@
 # refuse, the saved games test a run given the save that never loads it, and
 # its refusal a real saved game.
 set -u
+# Every run gets the locale GitHub's runner sets, here and on any other
+# computer. No environment variable of the host's may reach the machine (the
+# sandbox gives the core none, and run-native clears its own); if this one
+# did, UZDoom would take its language from it and save its games' fields in
+# another order, and the saved games test would fail.
+unset LC_ALL LC_MESSAGES
+export LANG=C.UTF-8
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 rn="$root/build/native/run-native"
