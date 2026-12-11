@@ -203,6 +203,22 @@ if [ -n "$save" ]; then
 		--digest-every 120 --dump-state "$sd/loaded.gs" --savedata-out "$sd/back.out" > "$sd/load.wbx.log" 2>&1
 	"$rw" "$wbx" "$work/fd2" --frames 120 --digest-every 120 --dump-state "$sd/fresh.gs" > "$sd/fresh.log" 2>&1
 fi
+# which parts of two saved games (zip files) differ, and where their first bytes do, for the failure text
+zipdiff() { python3 -I -c "
+import sys, zipfile
+a, b = (zipfile.ZipFile(p) for p in sys.argv[1:3])
+out = []
+for n in sorted(set(a.namelist()) | set(b.namelist())):
+    x = a.read(n) if n in a.namelist() else None
+    y = b.read(n) if n in b.namelist() else None
+    if x is None or y is None:
+        out.append('%s only in %s' % (n, 'sandbox' if x is None else 'native'))
+        continue
+    ta, tb = a.getinfo(n).date_time, b.getinfo(n).date_time
+    if x == y and ta == tb: continue
+    i = next((k for k in range(min(len(x), len(y))) if x[k] != y[k]), min(len(x), len(y)))
+    out.append('%s %d vs %d bytes, first difference at %d (%r vs %r), times %s vs %s' % (n, len(x), len(y), i, x[i:i+24], y[i:i+24], ta, tb))
+print('; '.join(out) or 'same members, different zip bytes')" "$1" "$2" 2>&1 | head -c 600; }
 where() { python3 -c "
 import struct, sys
 d = open(sys.argv[1], 'rb').read()
@@ -210,7 +226,7 @@ print('%.3f %.3f %.3f %.3f %d' % (struct.unpack_from('<3d', d, 16) + (struct.unp
 if [ -z "$save" ]; then
 	report "savedata" FAIL "the menu's save made no .zds: $(grep '^savedata' "$sd/save.wbx.log" | tr '\n' ' ') (build/gate/savedata)"
 elif ! cmp -s "$sd/native/$save" "$sd/wbx/$save"; then
-	report "savedata" FAIL "native and sandbox exported different $save"
+	report "savedata" FAIL "native and sandbox exported different $save: $(zipdiff "$sd/native/$save" "$sd/wbx/$save")"
 elif ! cmp -s "$sd/wbx/$save" "$sd/back.out/$save"; then
 	report "savedata" FAIL "the save given back is not exported back as it was given ($(grep '^savedata\|loadError' "$sd/load.wbx.log" | tr '\n' ' '))"
 elif [ "$(where "$sd/loaded.gs")" != "$(where "$sd/saved.gs")" ] || [ "$(where "$sd/fresh.gs")" = "$(where "$sd/saved.gs")" ]; then
