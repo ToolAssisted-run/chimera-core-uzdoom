@@ -636,8 +636,8 @@ memory: the maker, the name (on jaffanator01 "AMD Eng Sample:
 processor core the run happened to be on (`CPUInfo::APICID`). A savestate made on another processor differs
 in more bytes. The game played the same in every run here (the picture,
 the sound and the Game State at frames 100, 200 and 300). Making those
-answers the same on every computer is not done here: it is miniBox's
-processor, not this core's order of fields.
+answers the same on every computer was not done here; it is done on
+2026-12-12 (below).
 
 **Not changed.** The order still follows the numbering of names. A
 project with other files (a mod) numbers its names otherwise and writes
@@ -660,6 +660,115 @@ it; the picture is OSMesa's buffer), so it passes as it is.
 (`chimera-run --check-turbo-states 100,200,350` on the Freedoom MAP01
 movie's project), and CI asks for it by name. It runs on Mesa's llvmpipe,
 as everything in this core does.
+
+## The same processor on every computer (owner, 2026-12-12)
+
+UZDoom asks the processor what it is when it starts (`CheckCPUID`,
+`src/common/utility/x86.cpp`, called from `d_main.cpp`) and keeps the
+answers in a global struct, `CPU` (`CPUInfo`, 112 bytes). In the sandbox the
+CPUID instruction runs on the real processor, so the struct held the host's
+maker, its name, its feature bits and the number of the processor core the
+game started on (the APIC id). The struct's page is in every savestate, so
+the same movie stored different states on different computers, and even on
+different cores of one computer.
+
+**Decided by the owner:** fix it in UZDoom. Patch 0011 makes `CheckCPUID`
+report one fixed processor when built as the core (`CHIMERA_CORE`): maker
+"Chimera", name "x86-64 with SSE2, the same on every computer", family,
+model and stepping 0, the feature bits every x86-64 has (FPU, TSC, CX8,
+CMOV, CLFLUSH, MMX, FXSR, SSE, SSE2; no SSE3, no AVX), 64-byte cache lines,
+processor core 0. It no longer runs CPUID at all.
+
+**What reads the struct.** Every reader in UZDoom, from a search of the
+source:
+
+- `d_main.cpp` prints it at startup (`DumpCPUInfo`). The console's text now
+  says "CPU Vendor ID: Chimera ... Features: SSE2" on every computer.
+- `DCanvas::Resize` (`src/common/rendering/v_video.cpp`) pads a canvas wider
+  than 640 pixels by the cache line size. The core's pictures are 320 or 640
+  wide, so this is not reached for them. For a wider canvas the pad is 64
+  bytes, which is what every x86-64 reports anyway.
+- `stats.h` reads `bRDTSC` only in its 32-bit x86 code, which is not built.
+  The 64-bit timing code reads the time stamp counter only when
+  `PerfAvailable` is set, and the core's `CalculateCPUSpeed` clears it.
+- `d_anonstats.cpp` (the statistics sender) is not built (`NO_SEND_STATS`).
+
+None of them picks a code path, so the game plays the same and as fast.
+UZDoom's drawing code chooses SSE2 at compile time, not from this struct.
+On aarch64 upstream's `CheckCPUID` already asks nothing: it fills zeros and a
+cache line size fixed when the core is compiled. The patch leaves that alone
+(the core has no aarch64 build yet).
+
+**Other code in the core that asks the processor.** Every CPUID instruction
+in `core.wbx` (from `objdump`), and what each one does:
+
+- Mesa's `_util_cpu_detect_once`: asks, then its answers are replaced by
+  one fixed CPU (mesa-patches/0001, 2026-12-06). LLVM's
+  `getHostCPUName` and `getHostCPUFeatures` are in the image, but on x86-64
+  Mesa calls neither: the CPU name is the fixed "x86-64" (the same patch),
+  and the features come from Mesa's fixed answer.
+- simdutf (`src/utility/simdutf`, UZDoom's text conversion): picks an
+  implementation for this processor (AVX-512, AVX2, SSE4.2 or plain C) the
+  first time it is used and keeps a pointer to it in the same page as `CPU`.
+  It is used only for text in a TrueType font (`FFont::CanPrint`,
+  `StringWidth`, `ConvertStringToUTF32`). In 140 frames of Freedoom it was
+  never used: the pointer is still 0 in the state. A mod or language that
+  draws a TrueType font would store a host-dependent pointer in its states.
+  **Not fixed here.** The fix would be small: build simdutf with only its
+  plain C implementation, which asks nothing.
+- LZMA's `CPU_IsSupported_*`: used only by the compressor and SHA-256, which
+  UZDoom does not call. Its CRC is chosen without asking on x86-64.
+- libwebp's `x86CPUInfo`: only SSE2 code is built (no -msse4.1), and SSE2 is
+  on every x86-64. Its page was not in the state.
+- DUMB's resampler (module music) asks only for SSE: on every x86-64.
+- LLVM's BLAKE3 hash (`get_cpu_features`): its page was not in the state.
+- libstdc++'s `std::random_device`: in the image, but UZDoom's own source
+  does not use it (abseil's code was not searched).
+- Not CPUID, but close: abseil reads the processor's time stamp counter in
+  its clock and mutex code. Whether the core ever reaches that code was not
+  checked.
+
+**Tests.** A new core test, `cpuid` in `waterbox/run-gate.sh`: the same 140
+frames of Freedoom MAP01 (`tests/walk.txt`) run twice in the sandbox, pinned
+to the first and the last processor core the test may use (`taskset`), and a
+state is stored at frame 140. The two states must be the same bytes, and the
+struct in them (`waterbox/tests/cpu-fields.py`, which finds the page of the
+symbol `CPU` in the state) must be the fixed answer. CI asks for it by name.
+
+Measured on jaffanator01 (chimera-dev; one AMD computer, "AMD Eng Sample:
+100-000001245-08", family 26):
+
+- Before the fix (the same checkout without patch 0011): the two states,
+  71260749 bytes each, differ in exactly one byte, `CPU+0x4b`, the APIC id:
+  0 on processor core 0, 223 on core 255. The struct in both: maker
+  "AuthenticAMD", name "AMD Eng Sample: 100-000001245-08", leaf 1 EDX
+  178bfbff, leaf 7 f1bb97ab,18415fde,10000110. The test fails.
+- After: the two states, 73329229 bytes each, are the same bytes; the struct
+  in both is the fixed one (maker "Chimera", leaf 1 EDX 07888111, leaf 7
+  zero, APIC id 0). The test passes.
+- With `GATE_BREAK=cpuid` (the second run's input one frame late) the test
+  fails, as it should.
+- The game is the same: the picture, the sound, the Game State and the tic
+  agree at every 35th frame for 1050 frames, before against after. 31.2
+  frames a second before and 32.1 after, run side by side.
+- State sizes moved with the build: 71.3 to 72.6 MB at frames 175 to 1050
+  before, 71.3 to 76.7 MB after, larger at some frames and smaller at
+  others. The difference is in the heap (the game's memory from malloc), whose
+  layout differs between the two builds; the printed CPU text is one
+  allocation that changed size. That this is the whole cause was not shown.
+- The core test script: 14 ok, 1 skipped (Reelism 2, its files not given).
+  The frontend test script: 10 ok, Chimera's contract tests among them.
+  Chimera's `test-packages` on the package: 0 failed. Chimera was the shared
+  build at commit 99aae0d5.
+
+**Not proved.** Only one computer was used. A second processor was tried
+twice, and neither could run the sandbox: qemu-user (as a Haswell and as a
+Nehalem) and valgrind each give the program their own CPUID answers, but
+neither offers the FSGSBASE instructions, so miniBox ran with its "%fs swap
+off" and the core crashed while starting. So an Intel computer's states were
+not compared with these. What differs on one computer between processor
+cores is gone. Something else that varies only between processor models
+would not have been seen (the list above is what could).
 
 ## Next
 

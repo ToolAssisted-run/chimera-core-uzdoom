@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Sat, 12 Dec 2026 10:00:00 +0100
+Subject: [PATCH] chimera: one fixed processor, the same on every computer
+
+---
+ src/common/utility/x86.cpp | 25 +++++++++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+
+diff --git a/src/common/utility/x86.cpp b/src/common/utility/x86.cpp
+index afd6a93..316eaa5 100644
+--- a/src/common/utility/x86.cpp
++++ b/src/common/utility/x86.cpp
+@@ -55,6 +55,30 @@ FString DumpCPUInfo(const CPUInfo *cpu, bool brief)
+ #define __cpuid(output, func) __cpuidex(output, func, 0)
+ #endif
+ 
++#ifdef CHIMERA_CORE
++// The Chimera core is a machine that must be the same on every computer. What
++// CheckCPUID finds is kept in the machine's memory, so it is in every
++// savestate, and it is printed at startup: the host's maker, its name and the
++// number of the processor core the game started on would make the same movie
++// store different states on different computers, and on different cores of
++// one computer. So the core does not ask the processor: it reports one fixed
++// x86-64 with only what every x86-64 has (SSE2; no SSE3, no AVX) and 64-byte
++// cache lines, which every x86-64 reports. Nothing in UZDoom picks a code path
++// from these answers (DumpCPUInfo prints them, and DCanvas::Resize pads a
++// canvas wider than 640 pixels by the cache line), so the game plays the same
++// and as fast.
++void CheckCPUID(CPUInfo *cpu)
++{
++	memset(cpu, 0, sizeof(*cpu));
++	memcpy(cpu->VendorID, "Chimera", 7);
++	strcpy(cpu->CPUString, "x86-64 with SSE2, the same on every computer");
++	cpu->CLFlush = 8;	// in units of 8 bytes: 64-byte cache lines
++	// CPUID leaf 1, EDX: FPU, TSC, CX8, CMOV, CLFSH, MMX, FXSR, SSE, SSE2
++	cpu->FeatureFlags[2] = (1u << 0) | (1u << 4) | (1u << 8) | (1u << 15) | (1u << 19) |
++		(1u << 23) | (1u << 24) | (1u << 25) | (1u << 26);
++	cpu->DataL1LineSize = 64;
++}
++#else
+ void CheckCPUID(CPUInfo *cpu)
+ {
+ 	int foo[4];
+@@ -150,6 +174,7 @@ void CheckCPUID(CPUInfo *cpu)
+ 		cpu->FeatureFlags[7] = foo[0];
+ 	}
+ }
++#endif // CHIMERA_CORE
+ 
+ FString DumpCPUInfo(const CPUInfo *cpu, bool brief)
+ {

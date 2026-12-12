@@ -157,6 +157,27 @@ else
 	report "clock" FAIL "$(diff <(digests "$work/straight.log") <(digests "$work/stall.log") | head -2 | tr '\n' ' ')"
 fi
 
+# ---- the processor UZDoom sees is the core's, not the computer's ----
+# UZDoom asks the processor what it is at startup (CheckCPUID) and keeps the
+# answers in the machine's memory: patch 0011 gives one fixed answer instead.
+# The same 140 frames run twice, each pinned to a different processor core of
+# this computer (UZDoom would have kept that core's number, its APIC id), and
+# a state is stored at frame 140: the two states must be the same bytes, and
+# the answers in them (tests/cpu-fields.py, at the symbol CPU) the fixed ones.
+cpus=($(python3 -c 'import os; print(*sorted(os.sched_getaffinity(0)))'))
+cpu_a="${cpus[0]}" cpu_b="${cpus[${#cpus[@]}-1]}"
+taskset -c "$cpu_a" "$rw" "$wbx" "$work/fd2" --frames 140 --input "$walk" --save-state-at 140 "$work/cpu-a.state" > "$work/cpu-a.log" 2>&1
+taskset -c "$cpu_b" "$rw" "$wbx" "$work/fd2" --frames 140 --input "$(input_for cpuid)" --save-state-at 140 "$work/cpu-b.state" > "$work/cpu-b.log" 2>&1
+fields_a="$(python3 "$here/tests/cpu-fields.py" "$work/cpu-a.state" "$wbx" --expect-fixed 2>&1)"; fixed_a=$?
+fields_b="$(python3 "$here/tests/cpu-fields.py" "$work/cpu-b.state" "$wbx" --expect-fixed 2>&1)"; fixed_b=$?
+if [ "$cpu_a" = "$cpu_b" ]; then
+	report "cpuid" FAIL "only one processor core to run on ($cpu_a): the test needs two"
+elif [ "$fixed_a" -eq 0 ] && [ "$fixed_b" -eq 0 ] && cmp -s "$work/cpu-a.state" "$work/cpu-b.state"; then
+	report "cpuid" PASS "states at frame 140 run on processor cores $cpu_a and $cpu_b are the same $(wc -c < "$work/cpu-a.state") bytes; UZDoom's processor in them: $(head -1 <<< "$fields_a")"
+else
+	report "cpuid" FAIL "states at frame 140 on processor cores $cpu_a and $cpu_b: $(cmp "$work/cpu-a.state" "$work/cpu-b.state" 2>&1 | head -1); on $cpu_a: $(tr '\n' ' ' <<< "$fields_a"); on $cpu_b: $(tr '\n' ' ' <<< "$fields_b")"
+fi
+
 # ---- the menu's Quit Game does not end the machine ----
 quit="$here/tests/quit.txt"
 qlate="$work/quit-late.txt"
