@@ -51,8 +51,9 @@ miniBox's check-wbx.sh), `build/guest/run-wbx` and `uzdoom.chimeraCore`.
 
 Both fetch Freedoom 0.13.0 (`waterbox/tests/fetch-freedoom.sh`). The gate's
 Reelism 2 leg runs when `REELISM2_PK3` and `DOOM2_WAD` name the files, and
-SKIPs otherwise. `GATE_BREAK=all` and `FRONTEND_BREAK=1` break every leg on
-purpose, to see each fail.
+SKIPs otherwise. Its `ttf-cpuid` leg SKIPs on a computer that cannot make
+CPUID trap (see `--cpuid-as` below). `GATE_BREAK=all` and `FRONTEND_BREAK=1`
+break every leg on purpose, to see each fail.
 
 ## Running
 
@@ -71,7 +72,11 @@ Both print a digest line every 35 frames (`frame`, the game's tic, the lag
 frames so far, the picture's hash), which must agree line for line.
 `run-wbx --measure-every K` prints a state's size and the time to save and
 load it every K frames; `--rerecord` saves and loads before every frame;
-`--session-at N` moves the machine to a new host at frame N.
+`--session-at N` moves the machine to a new host at frame N;
+`--cpuid-as sse2|avx2|host` makes the processor answer the machine's CPUID
+instructions as one with SSE2 only, as one with AVX2 and no AVX-512, or as
+itself, and counts them (Linux only, on a processor that can make CPUID trap:
+the `cpuid_fault` flag in `/proc/cpuinfo`).
 `UZ_PROFILE=<file> run-native ...` samples the frames, and
 `tools/profile-report.py build/native/run-native <file>` names where the
 time went.

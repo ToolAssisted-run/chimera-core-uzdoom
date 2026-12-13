@@ -714,8 +714,8 @@ in `core.wbx` (from `objdump`), and what each one does:
   `StringWidth`, `ConvertStringToUTF32`). In 140 frames of Freedoom it was
   never used: the pointer is still 0 in the state. A mod or language that
   draws a TrueType font would store a host-dependent pointer in its states.
-  **Not fixed here.** The fix would be small: build simdutf with only its
-  plain C implementation, which asks nothing.
+  Not fixed in that round. Fixed on 2026-12-13 by patch 0012: see "One
+  text converter on every computer", below.
 - LZMA's `CPU_IsSupported_*`: used only by the compressor and SHA-256, which
   UZDoom does not call. Its CRC is chosen without asking on x86-64.
 - libwebp's `x86CPUInfo`: only SSE2 code is built (no -msse4.1), and SSE2 is
@@ -769,6 +769,103 @@ off" and the core crashed while starting. So an Intel computer's states were
 not compared with these. What differs on one computer between processor
 cores is gone. Something else that varies only between processor models
 would not have been seen (the list above is what could).
+
+## One text converter on every computer (2026-12-13)
+
+UZDoom converts the text it draws in a TrueType font from UTF-8 to UTF-32
+with simdutf (`src/utility/simdutf`, version 7.7.0). For x86-64 simdutf
+carries four converters: one for AVX-512 (simdutf calls it "icelake"), one
+for AVX2 ("haswell"), one for SSE4.2 ("westmere") and one in plain C
+("fallback"). The first time it converts, it asks the processor (CPUID)
+which of them it can run and keeps a pointer to the best in the machine's
+memory, so a state stored while a mod or a language draws a TrueType font
+would hold the computer's choice. The section above found this and left it.
+
+**The fix.** Patch 0012 builds simdutf with
+`SIMDUTF_IMPLEMENTATION_ICELAKE`, `_HASWELL` and `_WESTMERE` set to 0, in
+the core's build only (`CHIMERA_CORE`, which the native reference build
+has too). With one converter left, simdutf takes its own "single
+implementation" path, chosen when it is compiled: every conversion calls
+the plain C converter, and the code that picks one at run time is never
+called. That code (`available_implementation_list::detect_best_supported`
+and `implementation::supported_by_runtime_system`, 4 CPUID instructions)
+is still compiled into the core; nothing calls it in this path, and
+UZDoom's own code calls neither (searched). The test below shows no CPUID
+runs after the start.
+
+What is in the built core (`nm` on `core.wbx`):
+
+- Before (b54d19a): 110 symbols of the AVX-512 converter, 119 of the AVX2
+  one, 115 of the SSE4.2 one, 88 of the plain C one.
+- After: 0, 0, 0 and 88. The native reference (`run-native`) has 0 of the
+  AVX2 one too.
+
+**A way to make the processor answer otherwise.** `run-wbx` has a new
+option, `--cpuid-as sse2|avx2|host`. It turns on Linux's CPUID faulting
+(`arch_prctl(ARCH_SET_CPUID)`, on a processor with the `cpuid_fault` flag),
+so that every CPUID instruction stops the program, and answers each one
+itself: as this processor with SSE2 and nothing newer (sse2), without
+AVX-512 (avx2), or as it is (host). Only the machine's own CPUIDs are
+changed. It prints how many the machine ran before it was sealed (its
+start) and after. Where faulting is not offered it prints `cpuid-as:
+unavailable` and stops.
+
+**The test content.** A small mod written for this repository,
+`waterbox/tests/ttf-text`: every frame it draws one line in Hack, a
+TrueType font that UZDoom carries (`fonts/dynamic` in `uzdoom.pk3`), with
+letters outside ASCII (German umlauts, sharp s and the euro sign). In its
+states the plain C converter has been made (its guard is set and its
+vtable is in place); in 140 frames of Freedoom without the mod it never
+is. So the mod makes the conversion run.
+
+**Tests.** Two new legs in `waterbox/run-gate.sh`:
+
+- `ttf-text`: the mod for 140 frames; native and sandbox agree; the
+  picture at frame 140 is not that of Freedoom alone (the line is drawn);
+  `core.wbx` holds no simdutf converter but the plain C one. CI asks for
+  it by name.
+- `ttf-cpuid`: the mod for 140 frames three times, with `--cpuid-as sse2`,
+  `avx2` and `host`, and a state stored at frame 140. The three states
+  must be the same bytes, and the machine may run no CPUID after its
+  start. It SKIPs where CPUID faulting is not offered; CI does not ask for
+  it by name, as whether GitHub's runners offer it was not checked.
+
+Measured on jaffanator01 (chimera-dev; one AMD computer, "AMD Eng Sample:
+100-000001245-08", family 26, which has `cpuid_fault`):
+
+- Before (b54d19a's build, package sha1
+  c7e376d9a6e6cda1c556f98aa55b0db82fddc3a7), the mod's 140 frames with the
+  new `run-wbx`: the machine ran CPUID 8 times before it was sealed
+  (Mesa's `_util_cpu_detect_once`, whose answers mesa-patches/0001
+  replaces with fixed ones) and after it 1 time as sse2, 2 times as avx2
+  and 2 times as host: simdutf's. The states, 79346309 bytes each, differ in 2 bytes, at
+  simdutf's `active_implementation`: a pointer to the plain C converter
+  (sse2), to the AVX2 one (avx2) and to the AVX-512 one (host). The
+  picture, the sound and the Game State at frame 140 were the same in all
+  three.
+- After: the three states are the same 75712977 bytes; the machine ran
+  CPUID 8 times before it was sealed and 0 after, in each. The pointer
+  `active_implementation` is 0 in all three: never used.
+- Each leg fails when it should. In a copy of the gate with only these
+  two legs: the core from before fails both (ttf-text: 344 symbols of the
+  other converters; ttf-cpuid: the states differ, and CPUID ran 1, 2 and 2
+  times after the start). `GATE_BREAK=ttf-text` (the sandbox's input one
+  frame late) fails ttf-text from frame 70; `GATE_BREAK=ttf-cpuid` (the
+  third run's input one frame late) fails ttf-cpuid. The other leg passed
+  each time.
+- The core test script: 16 ok, 0 failed, 1 skipped (Reelism 2, its files
+  not given), in 549 s; cpuid, ttf-text and ttf-cpuid among the passed.
+  The frontend test script: 10 ok, 0 failed, Chimera's contract tests
+  among them. Chimera's `test-packages` on the package alone: 0 failed.
+  The package's sha1 is 6d8959732b5432c6814546fbee53ad71b31699c2. Chimera
+  was the shared build at commit 414da0c9.
+
+**Not proved.** Only one computer was used: the other processors' answers
+were made by `run-wbx` on this one, not seen on an Intel computer or an
+older one. Whether GitHub's runners can make CPUID trap was not checked
+(the leg SKIPs there if not). The mod draws one line in one font; UZDoom's
+other uses of simdutf (`FFont::CanPrint`, `StringWidth`) go through the
+same converter, but were not exercised on their own.
 
 ## Next
 

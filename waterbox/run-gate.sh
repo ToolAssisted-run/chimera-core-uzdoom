@@ -178,6 +178,48 @@ else
 	report "cpuid" FAIL "states at frame 140 on processor cores $cpu_a and $cpu_b: $(cmp "$work/cpu-a.state" "$work/cpu-b.state" 2>&1 | head -1); on $cpu_a: $(tr '\n' ' ' <<< "$fields_a"); on $cpu_b: $(tr '\n' ' ' <<< "$fields_b")"
 fi
 
+# ---- text in a TrueType font: one text converter on every computer ----
+# UZDoom converts text it draws in a TrueType font with simdutf, which would
+# ask the processor (CPUID) which of its converters to use the first time and
+# keep a pointer to it in the machine's memory. Patch 0012 builds only its
+# plain C converter. A small mod (tests/ttf-text) draws a line in Hack, a
+# TrueType font UZDoom carries, every frame. ttf-text: the mod's pictures are
+# not Freedoom's alone (the text is drawn), native=sandbox, and core.wbx holds
+# no other simdutf converter. ttf-cpuid: the processor answers the machine as
+# one with SSE2 only, as one with AVX2 and no AVX-512, and as itself
+# (run-wbx --cpuid-as); the states at frame 140 must be the same bytes and the
+# machine may run no CPUID after its start. SKIP where the computer cannot
+# make CPUID trap (Linux's CPUID faulting).
+python3 -I -c "
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], 'w') as z:
+    for n in sys.argv[3:]: z.write(sys.argv[2] + '/' + n, n)" "$work/ttf-text.pk3" "$here/tests/ttf-text" zscript.txt mapinfo.txt
+mkwork ttf "$fd2" '{"startMap": "MAP01", "skill": "4"}' "$work/ttf-text.pk3"
+"$rn" "$work/ttf" --frames 140 --input "$walk" > "$work/ttf.native.log" 2>&1
+"$rw" "$wbx" "$work/ttf" --frames 140 --input "$(input_for ttf-text)" > "$work/ttf.wbx.log" 2>&1
+others="$(nm -C "$wbx" | grep -c 'simdutf::\(icelake\|haswell\|westmere\)::')"
+fallback="$(nm -C "$wbx" | grep -c 'simdutf::fallback::')"
+if [ "$(digests "$work/ttf.native.log" | wc -l)" -eq 4 ] && [ "$(digests "$work/ttf.native.log")" = "$(digests "$work/ttf.wbx.log")" ] \
+	&& [ "$(digests "$work/ttf.wbx.log" | tail -1 | cut -d' ' -f8)" != "$(digests "$work/straight.log" | tail -1 | cut -d' ' -f8)" ] \
+	&& [ "$others" -eq 0 ] && [ "$fallback" -gt 0 ]; then
+	report "ttf-text" PASS "a mod draws Hack, a TrueType font, every frame of 140 (the picture is not Freedoom's alone; native=sandbox); core.wbx has simdutf's plain C converter only ($fallback symbols, 0 of its others)"
+else
+	report "ttf-text" FAIL "native=sandbox: $(diff <(digests "$work/ttf.native.log") <(digests "$work/ttf.wbx.log") | head -2 | tr '\n' ' '); picture at 140: $(digests "$work/ttf.wbx.log" | tail -1 | cut -d' ' -f8) (Freedoom alone $(digests "$work/straight.log" | tail -1 | cut -d' ' -f8)); simdutf converters in core.wbx: $fallback plain C, $others others"
+fi
+for p in sse2 avx2 host; do
+	in="$walk"; [ "$p" = host ] && in="$(input_for ttf-cpuid)"
+	"$rw" "$wbx" "$work/ttf" --frames 140 --input "$in" --cpuid-as "$p" --save-state-at 140 "$work/ttf-$p.state" > "$work/ttf-$p.log" 2>&1
+done
+asked() { sed -n 's/^cpuid: the machine asked [0-9]* times before the seal and \([0-9]*\) after.*/\1/p' "$1"; }
+if grep -q "^cpuid-as: unavailable" "$work/ttf-sse2.log"; then
+	report "ttf-cpuid" SKIP "$(grep -m1 '^cpuid-as: unavailable' "$work/ttf-sse2.log" | cut -d' ' -f3-)"
+elif [ "$(asked "$work/ttf-sse2.log")" = 0 ] && [ "$(asked "$work/ttf-avx2.log")" = 0 ] && [ "$(asked "$work/ttf-host.log")" = 0 ] \
+	&& cmp -s "$work/ttf-sse2.state" "$work/ttf-avx2.state" && cmp -s "$work/ttf-sse2.state" "$work/ttf-host.state"; then
+	report "ttf-cpuid" PASS "the processor answering as SSE2 only, as AVX2 without AVX-512 and as itself: the states at frame 140 are the same $(wc -c < "$work/ttf-sse2.state") bytes, and the machine ran no CPUID after its start ($(grep -o 'asked [0-9]* times before the seal' "$work/ttf-host.log"))"
+else
+	report "ttf-cpuid" FAIL "states at frame 140: sse2 against avx2 $(cmp "$work/ttf-sse2.state" "$work/ttf-avx2.state" 2>&1 | head -1 | cut -d' ' -f3-), against host $(cmp "$work/ttf-sse2.state" "$work/ttf-host.state" 2>&1 | head -1 | cut -d' ' -f3-); CPUID after the start: $(asked "$work/ttf-sse2.log"), $(asked "$work/ttf-avx2.log"), $(asked "$work/ttf-host.log") (build/gate/ttf-*.log)"
+fi
+
 # ---- the menu's Quit Game does not end the machine ----
 quit="$here/tests/quit.txt"
 qlate="$work/quit-late.txt"

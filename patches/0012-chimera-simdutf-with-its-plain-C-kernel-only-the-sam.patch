@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SergioMartin86 <eienburuu@gmail.com>
+Date: Sun, 13 Dec 2026 10:00:00 +0100
+Subject: [PATCH] chimera: simdutf with its plain C kernel only, the same on
+ every computer
+
+---
+ src/CMakeLists.txt | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 38dba49..b8f0fb2 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -1221,6 +1221,17 @@ set (PCH_SOURCES
+ 	utility/simdutf/simdutf.cpp
+ )
+ 
++if( CHIMERA_CORE )
++	# simdutf, the text conversion UZDoom uses for TrueType fonts, picks a
++	# kernel for the processor it runs on (AVX-512, AVX2, SSE4.2 or plain C)
++	# the first time it is used, by asking the processor (CPUID), and keeps a
++	# pointer to it in the machine's memory: a state would hold the computer's
++	# choice. The core builds only the plain C kernel (simdutf's "fallback"),
++	# so there is one kernel, chosen when the core is compiled, on every
++	# computer, and nothing asks the processor.
++	add_definitions( -DSIMDUTF_IMPLEMENTATION_ICELAKE=0 -DSIMDUTF_IMPLEMENTATION_HASWELL=0 -DSIMDUTF_IMPLEMENTATION_WESTMERE=0 )
++endif()
++
+ if( ${HAVE_VM_JIT} )
+ 	set( PCH_SOURCES ${PCH_SOURCES} ${VM_JIT_SOURCES} )
+ else()

@@ -131,7 +131,7 @@ jobs:
           bash ./waterbox/run-gate.sh > gate.out 2>&1 || rc=$?
           grep -v '^miniBox:' gate.out
           [ "$rc" -eq 0 ]
-          for t in native=sandbox sound controls rerecord session clock cpuid refusals; do
+          for t in native=sandbox sound controls rerecord session clock cpuid ttf-text refusals; do
             grep -q "^$t  *PASS " gate.out || { echo "$t did not pass"; exit 1; }
           done
 

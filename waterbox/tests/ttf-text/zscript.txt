@@ -1,0 +1,16 @@
+version "4.10"
+
+// A test of the core (waterbox/run-gate.sh, ttf-text): a line in Hack, one of
+// the TrueType fonts UZDoom carries (fonts/dynamic in uzdoom.pk3), drawn over
+// the game every frame. UZDoom converts text it draws in a TrueType font with
+// simdutf. Written for this repository, under its licence.
+class ChimeraTtfText : StaticEventHandler
+{
+	override void RenderOverlay(RenderEvent e)
+	{
+		Font f = Font.GetFont("HACK-BOL");
+		if (f == null)
+			return;
+		Screen.DrawText(f, Font.CR_WHITE, 8, 8, "Chimera: TrueType text, ÄÖÜ ß €", DTA_320x200, true);
+	}
+}

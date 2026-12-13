@@ -17,16 +17,26 @@
  *   --measure-every K every K frames: the state's size and the time to save
  *                     and to load it (each R times, default 5; the machine
  *                     goes on from the state it loaded)
+ *   --cpuid-as sse2|avx2|host
+ *                     the processor answers the machine's CPUID as one with
+ *                     SSE2 and nothing newer, as one with AVX2 and no
+ *                     AVX-512, or as itself; every CPUID the machine runs is
+ *                     counted (Linux's CPUID faulting; exits 3 where the
+ *                     computer cannot make CPUID trap)
  */
+#define _GNU_SOURCE   /* the registers' names in ucontext.h */
 #include "minibox.h"
 
 #include <dirent.h>
+#include <elf.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <ucontext.h>
 
 #include "harness.h"
 
@@ -138,6 +148,119 @@ static void build_host(void)
 	g_GetSaveDataFileBuffer = (ptrfn_i)proc("GetSaveDataFileBuffer");
 }
 
+/* --cpuid-as: what a core keeps of the processor's answers (the ttf-cpuid
+ * test in run-gate.sh). Linux can make the CPUID instruction fault on one
+ * thread (arch_prctl ARCH_SET_CPUID); this thread runs the machine, and the
+ * handler below answers each CPUID the machine's code runs, as the processor
+ * would with the features the profile takes away taken away. A CPUID in
+ * miniBox's or this program's code gets the processor's own answer. The
+ * handler uses no C library call (the machine's code runs with the machine's
+ * %fs) and passes every other fault on to miniBox's handler. */
+enum { CPUID_HOST, CPUID_SSE2, CPUID_AVX2 };
+static int g_cpuid_profile;
+static uintptr_t g_guest_lo, g_guest_hi;  /* core.wbx's image */
+static volatile unsigned long g_cpuid_asked[2], g_cpuid_host;  /* the machine's, before and after the seal */
+static volatile int g_sealed;
+static uintptr_t g_cpuid_at[8];
+static volatile int g_cpuid_nat;
+static struct sigaction g_prev_segv;
+
+static long arch_prctl_raw(long code, long arg)
+{
+	long r;
+	__asm__ volatile("syscall" : "=a"(r) : "0"(158L /* arch_prctl */), "D"(code), "S"(arg) : "rcx", "r11", "memory");
+	return r;
+}
+#define CHIMERA_ARCH_SET_CPUID 0x1012
+
+static void cpuid_trap(int sig, siginfo_t *si, void *ctx)
+{
+	ucontext_t *uc = (ucontext_t *)ctx;
+	greg_t *g = uc->uc_mcontext.gregs;
+	const uint8_t *ip = (const uint8_t *)g[REG_RIP];
+	if (si->si_code == SI_KERNEL && ip != NULL && ip[0] == 0x0f && ip[1] == 0xa2)
+	{
+		uint32_t a = (uint32_t)g[REG_RAX], b, c = (uint32_t)g[REG_RCX], d;
+		const uint32_t leaf = a, sub = c;
+		arch_prctl_raw(CHIMERA_ARCH_SET_CPUID, 1);
+		__asm__ volatile("cpuid" : "+a"(a), "=b"(b), "+c"(c), "=d"(d));
+		arch_prctl_raw(CHIMERA_ARCH_SET_CPUID, 0);
+		if ((uintptr_t)ip >= g_guest_lo && (uintptr_t)ip < g_guest_hi)
+		{
+			if (g_cpuid_profile == CPUID_SSE2 && leaf == 1)
+				/* SSE3, PCLMULQDQ, SSSE3, FMA, SSE4.1, SSE4.2, MOVBE, POPCNT, AES, XSAVE, OSXSAVE, AVX, F16C */
+				c &= ~((1u << 0) | (1u << 1) | (1u << 9) | (1u << 12) | (1u << 19) | (1u << 20) | (1u << 22) |
+				       (1u << 23) | (1u << 25) | (1u << 26) | (1u << 27) | (1u << 28) | (1u << 29));
+			if (g_cpuid_profile == CPUID_SSE2 && leaf == 7)
+				a = b = c = d = 0;
+			if (g_cpuid_profile == CPUID_AVX2 && leaf == 7 && sub == 0)
+			{
+				/* every AVX-512 feature */
+				b &= ~((1u << 16) | (1u << 17) | (1u << 21) | (1u << 26) | (1u << 27) | (1u << 28) | (1u << 30) | (1u << 31));
+				c &= ~((1u << 1) | (1u << 6) | (1u << 11) | (1u << 12) | (1u << 14));
+				d &= ~((1u << 2) | (1u << 3) | (1u << 8) | (1u << 23));
+			}
+			g_cpuid_asked[g_sealed]++;
+			if (g_cpuid_nat < 8) g_cpuid_at[g_cpuid_nat++] = (uintptr_t)ip;
+		}
+		else
+			g_cpuid_host++;
+		g[REG_RAX] = a; g[REG_RBX] = b; g[REG_RCX] = c; g[REG_RDX] = d;
+		g[REG_RIP] += 2;
+		return;
+	}
+	if (g_prev_segv.sa_flags & SA_SIGINFO)
+		g_prev_segv.sa_sigaction(sig, si, ctx);
+	else if (g_prev_segv.sa_handler != SIG_DFL && g_prev_segv.sa_handler != SIG_IGN)
+		g_prev_segv.sa_handler(sig);
+	else
+		signal(sig, SIG_DFL);   /* the instruction runs again and the default action takes it */
+}
+
+/* After build_host, so miniBox's own handler is the one passed on to */
+static void cpuid_trap_start(const char *profile)
+{
+	if (!strcmp(profile, "sse2")) g_cpuid_profile = CPUID_SSE2;
+	else if (!strcmp(profile, "avx2")) g_cpuid_profile = CPUID_AVX2;
+	else if (!strcmp(profile, "host")) g_cpuid_profile = CPUID_HOST;
+	else { fprintf(stderr, "--cpuid-as wants sse2, avx2 or host\n"); exit(2); }
+	/* the image's span, from its program headers */
+	FILE *f = fopen(g_wbx, "rb");
+	Elf64_Ehdr eh;
+	if (!f || fread(&eh, sizeof eh, 1, f) != 1) { perror(g_wbx); exit(1); }
+	g_guest_lo = UINTPTR_MAX;
+	for (int i = 0; i < eh.e_phnum; i++)
+	{
+		Elf64_Phdr ph;
+		if (fseek(f, (long)(eh.e_phoff + (uint64_t)i * eh.e_phentsize), SEEK_SET) != 0 || fread(&ph, sizeof ph, 1, f) != 1) break;
+		if (ph.p_type != PT_LOAD) continue;
+		if (ph.p_vaddr < g_guest_lo) g_guest_lo = ph.p_vaddr;
+		if (ph.p_vaddr + ph.p_memsz > g_guest_hi) g_guest_hi = ph.p_vaddr + ph.p_memsz;
+	}
+	fclose(f);
+	/* the handler runs as miniBox's did: on its stack, with its signals blocked */
+	sigaction(SIGSEGV, NULL, &g_prev_segv);
+	struct sigaction sa = g_prev_segv;
+	sa.sa_sigaction = cpuid_trap;
+	sa.sa_flags = g_prev_segv.sa_flags | SA_SIGINFO | SA_ONSTACK;
+	sigaction(SIGSEGV, &sa, NULL);
+	const long r = arch_prctl_raw(CHIMERA_ARCH_SET_CPUID, 0);
+	if (r != 0)
+	{
+		printf("cpuid-as: unavailable: this computer cannot make CPUID trap (arch_prctl ARCH_SET_CPUID: %ld)\n", r);
+		exit(3);
+	}
+	fprintf(stderr, "cpuid-as %s: the machine's code at %#lx-%#lx\n", profile, (unsigned long)g_guest_lo, (unsigned long)g_guest_hi);
+}
+
+static void cpuid_trap_report(void)
+{
+	printf("cpuid: the machine asked %lu times before the seal and %lu after; the host %lu times; at",
+	       g_cpuid_asked[0], g_cpuid_asked[1], g_cpuid_host);
+	for (int i = 0; i < g_cpuid_nat; i++) printf(" %#lx", (unsigned long)g_cpuid_at[i]);
+	printf("\n");
+}
+
 static double save_state(void)
 {
 	mb_return r;
@@ -167,10 +290,11 @@ int main(int argc, char **argv)
 	g_workdir = argv[2];
 	int rerecord = 0, repeat = 5, stall_ms = 0;
 	long session_at = -1, measure_every = 0, save_at = -1;
-	const char *save_path = NULL;
+	const char *save_path = NULL, *cpuid_as = NULL;
 	for (int i = 3; i < argc; i++)
 	{
 		if (!strcmp(argv[i], "--rerecord")) rerecord = 1;
+		else if (!strcmp(argv[i], "--cpuid-as") && i + 1 < argc) cpuid_as = argv[++i];
 		else if (!strcmp(argv[i], "--session-at") && i + 1 < argc) session_at = strtol(argv[++i], 0, 0);
 		else if (!strcmp(argv[i], "--measure-every") && i + 1 < argc) measure_every = strtol(argv[++i], 0, 0);
 		else if (!strcmp(argv[i], "--measure-repeat") && i + 1 < argc) repeat = atoi(argv[++i]);
@@ -183,6 +307,7 @@ int main(int argc, char **argv)
 	if (!uzh_parse(argc, argv, 3, &o)) return 2;
 
 	build_host();
+	if (cpuid_as) cpuid_trap_start(cpuid_as);
 	double t0 = uzh_now();
 	if (g_Init() != 1) { printf("loadError=%s\n", (const char *)g_GetLoadError()); return 1; }
 	printf("init %.3f s\n", uzh_now() - t0);
@@ -193,6 +318,7 @@ int main(int argc, char **argv)
 	if (r.error_message[0]) { fprintf(stderr, "seal: %s\n", r.error_message); return 1; }
 	printf("seal %.3f s\n", uzh_now() - ts);
 	wbx_activate_host(g_host, &r);
+	g_sealed = 1;
 
 	int lag = 0;
 	uint64_t snd = 1469598103934665603ULL;
@@ -256,6 +382,7 @@ int main(int argc, char **argv)
 			if (o.shot_at[s] == f) uzh_write_tga(o.shot_path[s], v, w, h);
 	}
 	printf("frames %ld in %.3f s: %.1f frames/s\n", o.frames, run_time, o.frames / run_time);
+	if (cpuid_as) cpuid_trap_report();
 	if (o.state_path) uzh_write_file(o.state_path, (const void *)g_GetMemoryDomainPtr(0), (size_t)g_GetMemoryDomainSize(0));
 	/* as Chimera's engine reads them: the list, then each file's bytes where the core says they are */
 	if (o.savedata_dir)
